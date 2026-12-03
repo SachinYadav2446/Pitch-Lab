@@ -18,6 +18,7 @@ from view_transformer import ViewTransformer
 from team_assigner import TeamAssigner
 from player_ball_assigner import PlayerBallAssigner
 from speed_and_distance_estimator import SpeedAndDistance_Estimator
+from event_detector import TacticalEventDetector
 
 app = FastAPI(
     title="PitchVision AI - Neural Football Analytics API",
@@ -168,9 +169,13 @@ def process_video_task(job_id: str, video_path: str, max_frames: int, conf_thres
         camera_movement_estimator.add_adjust_positions_to_tracks(tracks, camera_movement_per_frame)
         job["progress"] = 82.0
 
-        # 3. Perspective View Transformation (82% -> 86%)
+        # 3. Dynamic Per-Frame Perspective View Transformation (82% -> 86%)
         view_transformer = ViewTransformer(frame_w=width, frame_h=height)
-        view_transformer.add_transformed_position_to_tracks(tracks)
+        per_frame_frustums, per_frame_calib = view_transformer.add_transformed_position_to_tracks(
+            tracks,
+            frames=frames,
+            camera_movement_per_frame=camera_movement_per_frame
+        )
         job["progress"] = 86.0
 
         # 4. Ball Trajectory Interpolation (pandas)
@@ -226,18 +231,17 @@ def process_video_task(job_id: str, video_path: str, max_frames: int, conf_thres
             poss_alpha = round((t1_count / total_ctrl) * 100.0, 1)
             poss_beta = round((t2_count / total_ctrl) * 100.0, 1)
 
-            # Camera pan offset in meters (subtle visual frustum shift)
+            # Camera pan offset & dynamic frustum from ViewTransformer
             cam_dx, cam_dy = camera_movement_per_frame[frame_num]
-            cumulative_cam_x = float(np.clip(cumulative_cam_x + (cam_dx / max(width, 1)) * 40.0, -18.0, 18.0))
-
             shot_info = evaluate_shot_type(frames[frame_num], player_track)
-            camera_frustum = view_transformer.get_camera_frustum(pan_offset_x=cumulative_cam_x)
+            camera_frustum = per_frame_frustums[frame_num] if frame_num < len(per_frame_frustums) else view_transformer.get_camera_frustum()
+            calib_info = per_frame_calib[frame_num] if frame_num < len(per_frame_calib) else {}
 
             current_players = []
             for pid, pdata in player_track.items():
                 pos_t = pdata.get("position_transformed")
-                px = float(np.clip((pos_t[0] if pos_t else 44.0) + cumulative_cam_x, 0.0, 105.0))
-                py = float(np.clip((pos_t[1] if pos_t else 34.0), 0.0, 68.0))
+                px = float(np.clip(pos_t[0] if pos_t else 44.0, 0.0, 105.0))
+                py = float(np.clip(pos_t[1] if pos_t else 34.0, 0.0, 68.0))
                 spd = round(float(pdata.get("speed", 0.0)), 1)
                 dist = round(float(pdata.get("distance", 0.0)), 1)
 
@@ -260,8 +264,8 @@ def process_video_task(job_id: str, video_path: str, max_frames: int, conf_thres
             ball_telemetry = None
             if ball_bbox is not None and len(ball_bbox) == 4:
                 b_pos_t = ball_dict.get(1, {}).get("position_transformed")
-                bx_m = float(np.clip((b_pos_t[0] if b_pos_t else 44.0) + cumulative_cam_x, 0.0, 105.0))
-                by_m = float(np.clip((b_pos_t[1] if b_pos_t else 34.0), 0.0, 68.0))
+                bx_m = float(np.clip(b_pos_t[0] if b_pos_t else 44.0, 0.0, 105.0))
+                by_m = float(np.clip(b_pos_t[1] if b_pos_t else 34.0, 0.0, 68.0))
                 ball_telemetry = {
                     "bbox": [round(float(c), 1) for c in ball_bbox],
                     "pitch_x": round(bx_m, 2),
@@ -278,23 +282,41 @@ def process_video_task(job_id: str, video_path: str, max_frames: int, conf_thres
                 "num_players": len(current_players),
                 "ball_detected": ball_telemetry is not None,
                 "camera_movement": [round(float(cam_dx), 2), round(float(cam_dy), 2)],
+                "homography": calib_info,
                 "shot_info": shot_info,
                 "camera_frustum": [[round(pt[0], 2), round(pt[1], 2)] for pt in camera_frustum]
             })
 
-        # Save annotated preview image from last frame
+        # 8. Tactical Event Detection (Passes, Turnovers, Sprints)
+        event_detector = TacticalEventDetector(sprint_threshold_kmh=21.0, sprint_cooldown_sec=1.5)
+        event_report = event_detector.detect_events(telemetry_frames)
+
+        # 9. Render Annotated MP4 Video + Preview JPG
         preview_rel_path = None
+        annotated_video_url = None
         if actual_frames > 0:
             tbc_np = np.array(team_ball_control)
-            last_annotated = next(tracker.draw_annotations([frames[-1]], {
-                "players": [tracks["players"][-1]],
-                "ball": [tracks["ball"][-1]],
-                "referees": [tracks["referees"][-1]]
-            }, tbc_np))
-            preview_filename = f"preview_{job_id}.jpg"
-            preview_path = os.path.join(OUTPUTS_DIR, preview_filename)
-            cv2.imwrite(preview_path, last_annotated)
-            preview_rel_path = f"/outputs/{preview_filename}"
+            annotated_gen = tracker.draw_annotations(frames, tracks, tbc_np)
+            annotated_gen = camera_movement_estimator.draw_camera_movement(annotated_gen, camera_movement_per_frame)
+            annotated_gen = speed_and_distance_estimator.draw_speed_and_distance(annotated_gen, tracks)
+
+            video_filename = f"annotated_{job_id}.mp4"
+            video_out_path = os.path.join(OUTPUTS_DIR, video_filename)
+            fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+            writer = cv2.VideoWriter(video_out_path, fourcc, fps, (width, height))
+
+            last_annotated = None
+            for ann_frame in annotated_gen:
+                writer.write(ann_frame)
+                last_annotated = ann_frame
+            writer.release()
+            annotated_video_url = f"/outputs/{video_filename}"
+
+            if last_annotated is not None:
+                preview_filename = f"preview_{job_id}.jpg"
+                preview_path = os.path.join(OUTPUTS_DIR, preview_filename)
+                cv2.imwrite(preview_path, last_annotated)
+                preview_rel_path = f"/outputs/{preview_filename}"
 
         top_speeds = sorted(
             [{"player_id": f"Player #{pid}", "top_speed_kmh": spd} for pid, spd in top_speed_map.items() if spd > 0],
@@ -320,9 +342,12 @@ def process_video_task(job_id: str, video_path: str, max_frames: int, conf_thres
             "fps": fps,
             "resolution": f"{width}x{height}",
             "preview_url": preview_rel_path,
+            "annotated_video_url": annotated_video_url,
             "possession": final_poss,
             "top_speeds": top_speeds,
-            "distances": distances
+            "distances": distances,
+            "events": event_report["events"],
+            "event_summary": event_report["summary"]
         }
         job["telemetry"] = telemetry_frames
 

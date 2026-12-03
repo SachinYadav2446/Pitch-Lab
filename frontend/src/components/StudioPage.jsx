@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import TacticalAnalyticsCanvas from './TacticalAnalyticsCanvas';
 import { 
   Play, Pause, RotateCcw, Upload, ArrowLeft, Activity, 
   Radio, Cpu, Download, FileSpreadsheet, Zap, CheckCircle2, 
@@ -29,6 +30,7 @@ export default function StudioPage({ onBackToHome }) {
   const [videoUrl, setVideoUrl] = useState(null);
   const [videoFileName, setVideoFileName] = useState('');
   const [telemetryFrames, setTelemetryFrames] = useState([]);
+  const [jobResult, setJobResult] = useState(null);
   const [currentFrameData, setCurrentFrameData] = useState(null);
   const [selectedPlayerId, setSelectedPlayerId] = useState(null);
   const [activeTab, setActiveTab] = useState('kinematics'); // 'kinematics' | 'tactical' | 'raw'
@@ -153,6 +155,7 @@ export default function StudioPage({ onBackToHome }) {
 
           if (poll.status === 'completed') {
             clearInterval(pollTimerRef.current);
+            setJobResult(poll.result || null);
 
             // Fetch generated telemetry
             const teleRes = await fetch(`${API_BASE}/api/jobs/${jobData.job_id}/telemetry`);
@@ -1264,6 +1267,30 @@ export default function StudioPage({ onBackToHome }) {
                     <FileSpreadsheet size={11} />
                     <span>CSV</span>
                   </button>
+
+                  {jobResult?.annotated_video_url && (
+                    <a
+                      href={`${API_BASE}${jobResult.annotated_video_url}`}
+                      download={`pitchvision_annotated_${jobId || 'match'}.mp4`}
+                      style={{
+                        backgroundColor: 'var(--cream-beige)',
+                        border: 'none',
+                        color: 'var(--burgundy-deep)',
+                        padding: '4px 10px',
+                        borderRadius: '2px',
+                        fontSize: '0.68rem',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        textDecoration: 'none'
+                      }}
+                    >
+                      <FileVideo size={11} />
+                      <span>MP4</span>
+                    </a>
+                  )}
                 </div>
               </div>
 
@@ -1713,7 +1740,8 @@ export default function StudioPage({ onBackToHome }) {
             }}>
               {[
                 { id: 'kinematics', label: 'Physical Kinematics & Sprints', icon: Activity },
-                { id: 'tactical', label: 'Tactical Space & Voronoi Dominance', icon: Compass },
+                { id: 'events', label: `Match Events (${jobResult?.events?.length || 0})`, icon: Zap },
+                { id: 'tactical', label: 'Heatmaps, Pass Network & Compactness', icon: Compass },
                 { id: 'raw', label: 'Raw Telemetry Table & Exports', icon: FileSpreadsheet }
               ].map(tab => {
                 const Icon = tab.icon;
@@ -1798,7 +1826,7 @@ export default function StudioPage({ onBackToHome }) {
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     <h4 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 800, color: 'var(--cream-beige)' }}>
-                      METABOLIC DISTANCE &amp; ACCELERATION LOAD
+                      CUMULATIVE DISTANCE &amp; EVENT SUMMARY
                     </h4>
                     <div style={{
                       backgroundColor: 'rgba(0,0,0,0.3)',
@@ -1810,50 +1838,133 @@ export default function StudioPage({ onBackToHome }) {
                       gap: '10px'
                     }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
-                        <span style={{ color: 'var(--cream-beige)' }}>Estimated Team Sprint Distance:</span>
-                        <strong style={{ fontFamily: 'monospace', color: '#FFF6EB' }}>8,420 m</strong>
+                        <span style={{ color: 'var(--cream-beige)' }}>Top Distance Covered:</span>
+                        <strong style={{ fontFamily: 'monospace', color: '#FFF6EB' }}>
+                          {jobResult?.distances?.[0] ? `${jobResult.distances[0].player_id} (${jobResult.distances[0].distance_m} m)` : '—'}
+                        </strong>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
-                        <span style={{ color: 'var(--cream-beige)' }}>High-Intensity Sprint Bursts (&gt;25 km/h):</span>
-                        <strong style={{ fontFamily: 'monospace', color: '#4ADE80' }}>34 Bursts</strong>
+                        <span style={{ color: 'var(--cream-beige)' }}>Detected High-Intensity Sprints:</span>
+                        <strong style={{ fontFamily: 'monospace', color: '#4ADE80' }}>
+                          {jobResult?.event_summary?.sprints ?? 0} Sprints
+                        </strong>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
-                        <span style={{ color: 'var(--cream-beige)' }}>Peak Deceleration G-Force Impact:</span>
-                        <strong style={{ fontFamily: 'monospace', color: '#FFD700' }}>-6.8 m/s&sup2;</strong>
+                        <span style={{ color: 'var(--cream-beige)' }}>Detected Passes / Turnovers:</span>
+                        <strong style={{ fontFamily: 'monospace', color: '#FFD700' }}>
+                          {jobResult?.event_summary?.passes ?? 0} Passes · {jobResult?.event_summary?.turnovers ?? 0} Turnovers
+                        </strong>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
-                        <span style={{ color: 'var(--cream-beige)' }}>Hamstring Fatigue Risk Index:</span>
-                        <strong style={{ fontFamily: 'monospace', color: '#4ADE80' }}>LOW (1.2 / 5.0)</strong>
+                        <span style={{ color: 'var(--cream-beige)' }}>Dynamic Homography Lines / Zoom:</span>
+                        <strong style={{ fontFamily: 'monospace', color: '#4ADE80' }}>
+                          {currentFrameData?.homography ? `${currentFrameData.homography.lines_detected} lines (${currentFrameData.homography.zoom_factor}x)` : 'Active'}
+                        </strong>
                       </div>
                     </div>
                   </div>
                 </div>
               )}
 
+              {activeTab === 'events' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                    <h4 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 800, color: 'var(--cream-beige)' }}>
+                      AUTOMATED MATCH EVENTS (CLICK TO JUMP TO TIMESTAMP)
+                    </h4>
+                    <div style={{ display: 'flex', gap: '10px', fontSize: '0.72rem', fontFamily: 'monospace' }}>
+                      <span style={{ color: '#4ADE80' }}>PASSES: {jobResult?.event_summary?.passes ?? 0}</span>
+                      <span style={{ color: '#F59E0B' }}>TURNOVERS: {jobResult?.event_summary?.turnovers ?? 0}</span>
+                      <span style={{ color: '#FF8A8A' }}>SPRINTS: {jobResult?.event_summary?.sprints ?? 0}</span>
+                    </div>
+                  </div>
+
+                  {(!jobResult?.events || jobResult.events.length === 0) ? (
+                    <div style={{ padding: '20px', textAlign: 'center', fontSize: '0.80rem', color: 'rgba(232, 210, 181, 0.7)', backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: '4px' }}>
+                      No discrete passes or sprints crossed the threshold in this short clip. Try processing 90–150 frames for full event chains.
+                    </div>
+                  ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '8px', maxHeight: '240px', overflowY: 'auto' }}>
+                      {jobResult.events.map((evt) => {
+                        const badgeColor = evt.type === 'PASS' ? '#4ADE80' : evt.type === 'TURNOVER' ? '#F59E0B' : '#FF8A8A';
+                        return (
+                          <button
+                            key={evt.id}
+                            onClick={() => handleSeek(evt.time)}
+                            style={{
+                              textAlign: 'left',
+                              backgroundColor: 'rgba(0,0,0,0.32)',
+                              border: `1px solid ${badgeColor}44`,
+                              borderRadius: '4px',
+                              padding: '10px 12px',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '4px',
+                              color: '#FFF6EB'
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                              <span style={{ fontSize: '0.66rem', fontWeight: 900, fontFamily: 'monospace', color: badgeColor }}>
+                                {evt.type}
+                              </span>
+                              <span style={{ fontSize: '0.68rem', fontFamily: 'monospace', color: 'var(--cream-beige)' }}>
+                                {evt.time.toFixed(2)}s
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '0.76rem', fontWeight: 700 }}>{evt.label}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {activeTab === 'tactical' && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-                  <div style={{ backgroundColor: 'rgba(0,0,0,0.25)', padding: '14px', borderRadius: '4px', border: '1px solid rgba(232, 210, 181, 0.12)' }}>
-                    <div style={{ fontSize: '0.70rem', fontWeight: 800, color: 'var(--cream-beige)' }}>TEAM ALPHA COMPACTNESS</div>
-                    <div style={{ fontSize: '1.25rem', fontWeight: 900, fontFamily: 'monospace', color: '#FFF6EB', margin: '4px 0' }}>34.2 m</div>
-                    <p style={{ margin: 0, fontSize: '0.72rem', color: 'rgba(232, 210, 181, 0.7)' }}>
-                      Geometric distance between highest defender and lowest forward.
-                    </p>
-                  </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.5fr) minmax(240px, 1fr)', gap: '18px', alignItems: 'start' }}>
+                  <TacticalAnalyticsCanvas
+                    telemetryFrames={telemetryFrames}
+                    events={jobResult?.events || []}
+                    selectedPlayerId={selectedPlayerId}
+                  />
 
-                  <div style={{ backgroundColor: 'rgba(0,0,0,0.25)', padding: '14px', borderRadius: '4px', border: '1px solid rgba(232, 210, 181, 0.12)' }}>
-                    <div style={{ fontSize: '0.70rem', fontWeight: 800, color: 'var(--cream-beige)' }}>TEAM BETA COMPACTNESS</div>
-                    <div style={{ fontSize: '1.25rem', fontWeight: 900, fontFamily: 'monospace', color: '#FFF6EB', margin: '4px 0' }}>41.8 m</div>
-                    <p style={{ margin: 0, fontSize: '0.72rem', color: 'rgba(232, 210, 181, 0.7)' }}>
-                      Team Beta line is stretched by 7.6m across half-spaces.
-                    </p>
-                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {(() => {
+                      const alphas = (currentFrameData?.players || []).filter(p => p.team === 'alpha').map(p => p.pitch_x);
+                      const betas = (currentFrameData?.players || []).filter(p => p.team === 'beta').map(p => p.pitch_x);
+                      const alphaSpan = alphas.length > 1 ? (Math.max(...alphas) - Math.min(...alphas)).toFixed(1) : '—';
+                      const betaSpan = betas.length > 1 ? (Math.max(...betas) - Math.min(...betas)).toFixed(1) : '—';
+                      return (
+                        <>
+                          <div style={{ backgroundColor: 'rgba(0,0,0,0.28)', padding: '12px', borderRadius: '4px', border: '1px solid rgba(232, 210, 181, 0.14)' }}>
+                            <div style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--cream-beige)' }}>TEAM ALPHA COMPACTNESS (LIVE)</div>
+                            <div style={{ fontSize: '1.20rem', fontWeight: 900, fontFamily: 'monospace', color: '#FFF6EB', margin: '4px 0' }}>{alphaSpan} m</div>
+                            <p style={{ margin: 0, fontSize: '0.70rem', color: 'rgba(232, 210, 181, 0.7)' }}>
+                              Horizontal spread between deepest &amp; highest Alpha players.
+                            </p>
+                          </div>
 
-                  <div style={{ backgroundColor: 'rgba(0,0,0,0.25)', padding: '14px', borderRadius: '4px', border: '1px solid rgba(232, 210, 181, 0.12)' }}>
-                    <div style={{ fontSize: '0.70rem', fontWeight: 800, color: 'var(--cream-beige)' }}>PITCH CONTROL PERCENTAGE</div>
-                    <div style={{ fontSize: '1.25rem', fontWeight: 900, fontFamily: 'monospace', color: '#4ADE80', margin: '4px 0' }}>53.8% Alpha</div>
-                    <p style={{ margin: 0, fontSize: '0.72rem', color: 'rgba(232, 210, 181, 0.7)' }}>
-                      Computed via 9px Voronoi polygonal spatial dominance.
-                    </p>
+                          <div style={{ backgroundColor: 'rgba(0,0,0,0.28)', padding: '12px', borderRadius: '4px', border: '1px solid rgba(232, 210, 181, 0.14)' }}>
+                            <div style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--cream-beige)' }}>TEAM BETA COMPACTNESS (LIVE)</div>
+                            <div style={{ fontSize: '1.20rem', fontWeight: 900, fontFamily: 'monospace', color: '#FFF6EB', margin: '4px 0' }}>{betaSpan} m</div>
+                            <p style={{ margin: 0, fontSize: '0.70rem', color: 'rgba(232, 210, 181, 0.7)' }}>
+                              Horizontal spread between deepest &amp; highest Beta players.
+                            </p>
+                          </div>
+
+                          <div style={{ backgroundColor: 'rgba(0,0,0,0.28)', padding: '12px', borderRadius: '4px', border: '1px solid rgba(232, 210, 181, 0.14)' }}>
+                            <div style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--cream-beige)' }}>DYNAMIC HOMOGRAPHY H(t)</div>
+                            <div style={{ fontSize: '0.96rem', fontWeight: 900, fontFamily: 'monospace', color: '#4ADE80', margin: '4px 0' }}>
+                              {currentFrameData?.homography ? `Zoom ${currentFrameData.homography.zoom_factor}x · Pan ${currentFrameData.homography.pan_offset_m}m` : 'Calibrated'}
+                            </div>
+                            <p style={{ margin: 0, fontSize: '0.70rem', color: 'rgba(232, 210, 181, 0.7)' }}>
+                              Per-frame pitch horizon &amp; Hough white-line calibration.
+                            </p>
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
               )}

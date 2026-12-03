@@ -611,10 +611,23 @@ export default function StudioPage({ onBackToHome }) {
           if (isSelected) {
             rCtx.beginPath();
             rCtx.arc(rx, ry, 9, 0, Math.PI * 2);
-            rCtx.strokeStyle = 'rgba(232, 210, 181, 0.8)';
+            rCtx.strokeStyle = 'rgba(232, 210, 181, 0.85)';
             rCtx.setLineDash([2, 2]);
             rCtx.stroke();
             rCtx.setLineDash([]);
+
+            rCtx.fillStyle = '#FFF6EB';
+            rCtx.font = '800 9px monospace';
+            rCtx.fillText(`#${p.id}`, rx + 8, ry - 6);
+          } else if (p.has_ball) {
+            rCtx.beginPath();
+            rCtx.arc(rx, ry, 7, 0, Math.PI * 2);
+            rCtx.strokeStyle = '#FFD700';
+            rCtx.lineWidth = 1.5;
+            rCtx.stroke();
+            rCtx.fillStyle = '#FFD700';
+            rCtx.font = '700 8px monospace';
+            rCtx.fillText(`#${p.id}`, rx + 6, ry - 5);
           }
         });
 

@@ -1181,18 +1181,20 @@ export default function StudioPage({ onBackToHome }) {
         <main style={{
           maxWidth: '1440px',
           margin: '0 auto',
-          padding: '24px 36px 40px',
+          padding: '16px 24px 84px',
           width: '100%',
           boxSizing: 'border-box',
           display: 'flex',
           flexDirection: 'column',
-          gap: '24px'
+          gap: '18px'
         }}>
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'minmax(0, 1.85fr) minmax(360px, 1fr)',
-            gap: '20px',
-            alignItems: 'start'
+            gridTemplateColumns: 'minmax(0, 1.58fr) minmax(0, 1fr)',
+            gap: '18px',
+            alignItems: 'start',
+            width: '100%',
+            boxSizing: 'border-box'
           }}>
             
             {/* LEFT: 16:9 Broadcast Video Feed with Real Telemetry */}
@@ -1486,14 +1488,55 @@ export default function StudioPage({ onBackToHome }) {
                   </div>
                 </div>
               </div>
+
+              {/* Compact Live Frame Telemetry Strip under Video */}
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                gap: '1px',
+                backgroundColor: 'rgba(232, 210, 181, 0.15)',
+                borderTop: '1px solid rgba(232, 210, 181, 0.15)'
+              }}>
+                {[
+                  {
+                    label: 'ACTIVE TRACKS',
+                    value: `${currentFrameData?.num_players ?? currentFrameData?.players?.length ?? 0} Players`
+                  },
+                  {
+                    label: 'BALL DETECTION',
+                    value: currentFrameData?.ball_detected ? 'LOCKED (TRAIL)' : 'INTERPOLATING'
+                  },
+                  {
+                    label: 'OPTICAL FLOW PAN',
+                    value: currentFrameData?.camera_movement
+                      ? `${currentFrameData.camera_movement[0]}px, ${currentFrameData.camera_movement[1]}px`
+                      : '0.0px, 0.0px'
+                  },
+                  {
+                    label: 'PEAK FRAME SPEED',
+                    value: sortedSpeedPlayers.length > 0
+                      ? `${sortedSpeedPlayers[0].speed_kmh || 0} km/h (#${sortedSpeedPlayers[0].id})`
+                      : '0.0 km/h'
+                  }
+                ].map(item => (
+                  <div key={item.label} style={{ backgroundColor: '#260201', padding: '8px 12px' }}>
+                    <div style={{ fontSize: '0.58rem', fontWeight: 800, letterSpacing: '0.06em', color: 'rgba(232, 210, 181, 0.6)' }}>
+                      {item.label}
+                    </div>
+                    <div style={{ fontSize: '0.74rem', fontWeight: 800, fontFamily: 'monospace', color: '#FFF6EB', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {item.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
             {/* RIGHT: 2D Pitch Radar & Selected Player Card */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.70rem', fontWeight: 800, color: 'var(--burgundy-deep)' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', minWidth: 0 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.68rem', fontWeight: 800, color: 'var(--burgundy-deep)' }}>
                   <Radio size={12} color="var(--burgundy-deep)" />
-                  <span>SYNCHRONIZED 2D RADAR (105m &times; 68m)</span>
+                  <span>2D PITCH RADAR (105m &times; 68m)</span>
                 </div>
 
                 <button
@@ -1530,26 +1573,32 @@ export default function StudioPage({ onBackToHome }) {
                 />
               </div>
 
-              {/* Team Possession */}
-              <div style={{
-                backgroundColor: '#300403',
-                borderRadius: '2px',
-                padding: '10px 14px',
-                border: '1px solid rgba(232, 210, 181, 0.2)',
-                color: '#FFF6EB',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '6px'
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', fontWeight: 800 }}>
-                  <span style={{ color: '#E63946' }}>TEAM ALPHA 54%</span>
-                  <span style={{ color: 'rgba(232, 210, 181, 0.6)' }}>POSSESSION</span>
-                  <span style={{ color: '#8ECAE6' }}>TEAM BETA 46%</span>
-                </div>
-                <div style={{ width: '100%', height: '6px', backgroundColor: '#1D3557', borderRadius: '3px', overflow: 'hidden' }}>
-                  <div style={{ width: '54%', height: '100%', backgroundColor: '#E63946' }} />
-                </div>
-              </div>
+              {/* Team Possession (Live from Backend) */}
+              {(() => {
+                const alphaPct = currentFrameData?.possession?.[0] ?? currentFrameData?.possession?.['0'] ?? 50;
+                const betaPct = currentFrameData?.possession?.[1] ?? currentFrameData?.possession?.['1'] ?? 50;
+                return (
+                  <div style={{
+                    backgroundColor: '#300403',
+                    borderRadius: '2px',
+                    padding: '10px 14px',
+                    border: '1px solid rgba(232, 210, 181, 0.2)',
+                    color: '#FFF6EB',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px'
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.70rem', fontWeight: 800 }}>
+                      <span style={{ color: '#E63946' }}>TEAM ALPHA {alphaPct}%</span>
+                      <span style={{ color: 'rgba(232, 210, 181, 0.6)' }}>BALL CONTROL</span>
+                      <span style={{ color: '#8ECAE6' }}>TEAM BETA {betaPct}%</span>
+                    </div>
+                    <div style={{ width: '100%', height: '6px', backgroundColor: '#1D3557', borderRadius: '3px', overflow: 'hidden' }}>
+                      <div style={{ width: `${alphaPct}%`, height: '100%', backgroundColor: '#E63946', transition: 'width 0.25s ease' }} />
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Selected Player Card */}
               {selectedPlayer && (
@@ -1605,6 +1654,39 @@ export default function StudioPage({ onBackToHome }) {
                       </div>
                     </div>
                   </div>
+
+                  {/* Quick Clickable Squad Pills */}
+                  {sortedSpeedPlayers.length > 0 && (
+                    <div style={{ borderTop: '1px solid rgba(89, 9, 7, 0.2)', paddingTop: '8px', marginTop: '2px' }}>
+                      <div style={{ fontSize: '0.60rem', fontWeight: 800, color: '#590907', marginBottom: '6px', letterSpacing: '0.05em' }}>
+                        SELECT TRACKED PLAYER ({sortedSpeedPlayers.length} ACTIVE)
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', maxHeight: '64px', overflowY: 'auto' }}>
+                        {sortedSpeedPlayers.slice(0, 14).map(p => {
+                          const isSel = p.id === selectedPlayer.id;
+                          return (
+                            <button
+                              key={p.id}
+                              onClick={() => setSelectedPlayerId(p.id)}
+                              style={{
+                                backgroundColor: isSel ? 'var(--burgundy-deep)' : 'rgba(255,255,255,0.45)',
+                                color: isSel ? '#FFF6EB' : 'var(--burgundy-deep)',
+                                border: `1px solid ${p.team === 'alpha' ? '#D90429' : '#1D3557'}`,
+                                borderRadius: '2px',
+                                padding: '2px 6px',
+                                fontSize: '0.64rem',
+                                fontFamily: 'monospace',
+                                fontWeight: 800,
+                                cursor: 'pointer'
+                              }}
+                            >
+                              #{p.id} · {p.speed_kmh || 0}k
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 

@@ -46,13 +46,13 @@ class ViewTransformer:
 
         if left_green < right_green - 0.12:
             # Left endline / goal area is visible
-            self.base_left_x = 2.0
+            self.base_left_x = 0.0
         elif right_green < left_green - 0.12:
             # Right endline / goal area is visible
-            self.base_left_x = 49.0
+            self.base_left_x = 67.0
         else:
             # Midfield tactical camera
-            self.base_left_x = 25.0
+            self.base_left_x = 33.5
 
     def estimate_frame_homography(self, frame: np.ndarray, cam_dx: float = 0.0, cam_dy: float = 0.0):
         """
@@ -87,16 +87,17 @@ class ViewTransformer:
         self.smooth_zoom = 0.9 * self.smooth_zoom + 0.1 * target_zoom
 
         # Accumulate optical-flow pan in meters for radar/FOV display only
-        self.smooth_pan_m = float(np.clip(self.smooth_pan_m + (cam_dx / max(w, 1)) * 32.0, -16.0, 22.0))
+        self.smooth_pan_m = float(np.clip(self.smooth_pan_m + (cam_dx / max(w, 1)) * 28.0, -14.0, 18.0))
 
         self.pixel_vertices = np.array([
-            [w * 0.02, h * 0.95],
-            [w * 0.14, self.smooth_top_y],
-            [w * 0.86, self.smooth_top_y],
-            [w * 0.98, h * 0.95],
+            [0.0, h * 0.96],
+            [w * 0.06, self.smooth_top_y],
+            [w * 0.94, self.smooth_top_y],
+            [float(w), h * 0.96],
         ], dtype=np.float32)
 
-        span_x = 54.0 / self.smooth_zoom
+        # Standard TV broadcast camera covers ~38m horizontally at 1.0x zoom
+        span_x = 38.0 / self.smooth_zoom
         self.target_vertices = np.array([
             [0.0, 64.0],
             [0.0, 4.0],
@@ -170,8 +171,9 @@ class ViewTransformer:
                         continue
 
                     tracks[object_name][frame_num][track_id]['position_transformed'] = local_pt.tolist()
-                    # Also store global radar pitch coordinates (local + camera window offset)
-                    global_x = float(np.clip(frustum[0][0] + local_pt[0], 0.0, self.PITCH_LENGTH))
-                    tracks[object_name][frame_num][track_id]['position_radar'] = [global_x, float(local_pt[1])]
+                    # Clamp global radar position strictly inside the active CAMERA FOV frustum
+                    global_x = float(np.clip(frustum[0][0] + local_pt[0], frustum[0][0], frustum[1][0]))
+                    global_y = float(np.clip(local_pt[1], frustum[0][1], frustum[2][1]))
+                    tracks[object_name][frame_num][track_id]['position_radar'] = [global_x, global_y]
 
         return per_frame_frustums, per_frame_calib

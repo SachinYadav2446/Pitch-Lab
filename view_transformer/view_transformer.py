@@ -87,7 +87,7 @@ class ViewTransformer:
         self.smooth_zoom = 0.9 * self.smooth_zoom + 0.1 * target_zoom
 
         # Accumulate optical-flow pan in meters for radar/FOV display only
-        self.smooth_pan_m = float(np.clip(self.smooth_pan_m + (cam_dx / max(w, 1)) * 28.0, -14.0, 18.0))
+        self.smooth_pan_m = float(np.clip(self.smooth_pan_m + (cam_dx / max(w, 1)) * 18.0, -10.0, 10.0))
 
         self.pixel_vertices = np.array([
             [0.0, h * 0.96],

@@ -61,8 +61,7 @@ class CameraMovementEstimator:
 
             new_features, _, _ = cv2.calcOpticalFlowPyrLK(old_gray, frame_gray, old_features, None, **self.lk_params)
 
-            max_distance = 0
-            camera_movement_x, camera_movement_y = 0, 0
+            dxs, dys, dists = [], [], []
 
             if new_features is not None:
                 for new, old in zip(new_features, old_features):
@@ -70,13 +69,17 @@ class CameraMovementEstimator:
                     old_features_point = old.ravel()
 
                     distance = measure_distance(new_features_point, old_features_point)
-                    if distance > max_distance:
-                        max_distance = distance
-                        camera_movement_x, camera_movement_y = measure_xy_distance(old_features_point, new_features_point)
+                    dx, dy = measure_xy_distance(old_features_point, new_features_point)
+                    if distance < 45.0:
+                        dists.append(distance)
+                        dxs.append(dx)
+                        dys.append(dy)
 
-            if max_distance > self.minimum_distance:
-                camera_movement[frame_num] = [camera_movement_x, camera_movement_y]
-                old_features = cv2.goodFeaturesToTrack(frame_gray, **self.features)
+            if dists:
+                med_dist = float(np.median(dists))
+                if med_dist > self.minimum_distance:
+                    camera_movement[frame_num] = [float(np.median(dxs)), float(np.median(dys))]
+                    old_features = cv2.goodFeaturesToTrack(frame_gray, **self.features)
 
             old_gray = frame_gray.copy()
 

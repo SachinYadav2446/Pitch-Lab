@@ -28,6 +28,8 @@ class ViewTransformer:
         self.perspective_transformer = cv2.getPerspectiveTransform(self.pixel_vertices, self.target_vertices)
         self.smooth_top_y = frame_h * 0.25
         self.smooth_bottom_y = frame_h * 0.94
+        self.smooth_angle = 0.0
+        self._angle_init = False
         self.smooth_zoom = 1.0
         self.base_left_x = 14.0
         self.smooth_pan_m = 0.0
@@ -89,6 +91,26 @@ class ViewTransformer:
         lines = cv2.HoughLinesP(pitch_white, 1, np.pi / 180, threshold=25, minLineLength=20, maxLineGap=8)
         line_count = len(lines) if lines is not None else 0
 
+        horiz_angles = []
+        if lines is not None:
+            for l in lines:
+                lx1, ly1, lx2, ly2 = l.ravel()[:4]
+                ang = float(np.degrees(np.arctan2(ly2 - ly1, lx2 - lx1)))
+                if ang < -90:
+                    ang += 180
+                if ang > 90:
+                    ang -= 180
+                if -28.0 <= ang <= 28.0:
+                    horiz_angles.append(ang)
+
+        if horiz_angles:
+            med_ang = float(np.median(horiz_angles))
+            if not self._angle_init:
+                self.smooth_angle = med_ang
+                self._angle_init = True
+            else:
+                self.smooth_angle = 0.85 * self.smooth_angle + 0.15 * med_ang
+
         visible_pitch_h = max(h * 0.32, self.smooth_bottom_y - self.smooth_top_y)
         base_pitch_h = h * 0.65
         target_zoom = float(np.clip(base_pitch_h / visible_pitch_h, 0.80, 1.25))
@@ -97,11 +119,21 @@ class ViewTransformer:
         # Accumulate optical-flow pan in meters for radar/FOV display only
         self.smooth_pan_m = float(np.clip(self.smooth_pan_m + (cam_dx / max(w, 1)) * 18.0, -10.0, 10.0))
 
+        # Automatic diagonal perspective skew compensation from pitch line angle
+        # When camera angles toward a corner (e.g. -12 deg), shift Top-Left right so goal line aligns with X=0
+        skew_norm = float(np.clip(-self.smooth_angle / 14.0, -1.0, 1.0))
+        tl_x = w * np.clip(0.18 + skew_norm * 0.22, 0.08, 0.42)
+        tr_x = w * np.clip(0.82 + skew_norm * 0.12, 0.65, 0.96)
+        bl_y = float(np.clip(self.smooth_bottom_y - max(0.0, skew_norm) * h * 0.18, h * 0.65, h * 0.98))
+        br_y = float(np.clip(self.smooth_bottom_y - max(0.0, -skew_norm) * h * 0.18, h * 0.65, h * 0.98))
+        tl_y = float(np.clip(self.smooth_top_y + max(0.0, skew_norm) * h * 0.05, h * 0.15, h * 0.48))
+        tr_y = float(np.clip(self.smooth_top_y + max(0.0, -skew_norm) * h * 0.05, h * 0.15, h * 0.48))
+
         self.pixel_vertices = np.array([
-            [0.0, self.smooth_bottom_y],
-            [w * 0.18, self.smooth_top_y],
-            [w * 0.82, self.smooth_top_y],
-            [float(w), self.smooth_bottom_y],
+            [0.0, bl_y],
+            [tl_x, tl_y],
+            [tr_x, tr_y],
+            [float(w), br_y],
         ], dtype=np.float32)
 
         span_x = getattr(self, "base_span_x", 42.0) / self.smooth_zoom

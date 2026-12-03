@@ -7,24 +7,21 @@ class ViewTransformer:
     PITCH_WIDTH = 68.0
 
     def __init__(self, frame_w=1920, frame_h=1080):
-        scale_x = frame_w / 1920.0
-        scale_y = frame_h / 1080.0
-
-        # Scale the DFL Bundesliga broadcast perspective trapezoid proportionally to any video resolution
+        # Symmetric elevated broadcast camera trapezoid covering the visible pitch area
+        # Order: [Bottom-Left, Top-Left, Top-Right, Bottom-Right]
         self.pixel_vertices = np.array([
-            [110 * scale_x, 1035 * scale_y],
-            [265 * scale_x, 275 * scale_y],
-            [910 * scale_x, 260 * scale_y],
-            [1640 * scale_x, 915 * scale_y]
+            [frame_w * 0.02, frame_h * 0.95],  # Near touchline, left
+            [frame_w * 0.14, frame_h * 0.25],  # Far touchline, left
+            [frame_w * 0.86, frame_h * 0.25],  # Far touchline, right
+            [frame_w * 0.98, frame_h * 0.95],  # Near touchline, right
         ], dtype=np.float32)
 
-        # Map the visible ~40m broadcast window onto standard 105m x 68m FIFA pitch coordinates
-        # (centered around midfield 22m -> 66m so radar dots align with the broadcast camera FOV)
+        # Corresponding 2D metric pitch window (~54m x 60m) centered on the active play zone
         self.target_vertices = np.array([
-            [22.0, 65.0],
-            [26.0, 5.0],
-            [62.0, 5.0],
-            [66.0, 65.0]
+            [18.0, 64.0],  # Bottom-Left
+            [18.0, 4.0],   # Top-Left
+            [72.0, 4.0],   # Top-Right
+            [72.0, 64.0],  # Bottom-Right
         ], dtype=np.float32)
 
         self.perspective_transformer = cv2.getPerspectiveTransform(self.pixel_vertices, self.target_vertices)
@@ -43,7 +40,7 @@ class ViewTransformer:
         return np.array([px, py], dtype=np.float32)
 
     def get_camera_frustum(self, pan_offset_x=0.0):
-        # [TL, TR, BR, BL] in pitch meters
+        # [TL, TR, BR, BL] in pitch meters matching target_vertices
         tl = [float(np.clip(self.target_vertices[1][0] + pan_offset_x, 0.0, self.PITCH_LENGTH)), float(self.target_vertices[1][1])]
         tr = [float(np.clip(self.target_vertices[2][0] + pan_offset_x, 0.0, self.PITCH_LENGTH)), float(self.target_vertices[2][1])]
         br = [float(np.clip(self.target_vertices[3][0] + pan_offset_x, 0.0, self.PITCH_LENGTH)), float(self.target_vertices[3][1])]

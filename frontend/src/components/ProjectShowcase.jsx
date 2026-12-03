@@ -228,9 +228,8 @@ export default function ProjectShowcase({ onLaunchStudio }) {
     setActiveIndex(idx);
   });
 
-  // Slide horizontal track from right-aligned start to left-aligned end
-  // 6 cards * 380px + 5 gaps * 24px = 2400px total track width
-  const trackX = useTransform(smoothProgress, [0, 1], ['8vw', '-1550px']);
+  // Slide horizontal track from left-padded start until Stage 06 is cleanly centered/visible
+  const trackX = useTransform(smoothProgress, [0, 1], ['4vw', 'calc(-2420px + 92vw)']);
   const progressBarWidth = useTransform(smoothProgress, [0, 1], ['0%', '100%']);
 
   const jumpToStage = (idx) => {
@@ -248,7 +247,7 @@ export default function ProjectShowcase({ onLaunchStudio }) {
       ref={containerRef}
       style={{
         position: 'relative',
-        height: '320vh',
+        height: '420vh',
         backgroundColor: '#250201',
         backgroundImage: 'linear-gradient(180deg, #300403 0%, #1E0201 100%)',
         color: '#FFF6EB',
@@ -394,6 +393,8 @@ export default function ProjectShowcase({ onLaunchStudio }) {
           maxWidth: '1360px',
           width: '100%',
           margin: '0 auto',
+          paddingRight: '68px',
+          boxSizing: 'border-box',
           display: 'grid',
           gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
           gap: '12px',

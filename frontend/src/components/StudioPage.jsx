@@ -1116,62 +1116,127 @@ export default function StudioPage({ onBackToHome }) {
           ======================================================== */}
       {pageState === 'processing' && (
         <main style={{
-          maxWidth: '640px',
-          margin: '100px auto',
+          maxWidth: '660px',
+          margin: '72px auto',
           padding: '0 24px',
           width: '100%',
           boxSizing: 'border-box'
         }}>
           <div style={{
             backgroundColor: '#300403',
-            backgroundImage: 'linear-gradient(165deg, #3C0605 0%, #250201 100%)',
+            backgroundImage: 'linear-gradient(165deg, #3C0605 0%, #220201 100%)',
             border: '1.5px solid rgba(232, 210, 181, 0.3)',
             borderRadius: '8px',
-            padding: '36px 32px',
+            padding: '32px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '20px',
-            boxShadow: '0 20px 50px rgba(0, 0, 0, 0.4)',
+            gap: '22px',
+            boxShadow: '0 24px 60px rgba(0, 0, 0, 0.45)',
             color: '#FFF6EB'
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <RefreshCw size={24} className="tactical-scanner-beam" color="var(--cream-beige)" />
-              <div>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>
-                  Analyzing Video with YOLOv8 &amp; Homography...
-                </h3>
-                <p style={{ margin: '2px 0 0 0', fontSize: '0.76rem', color: 'var(--cream-beige)', opacity: 0.8 }}>
-                  Extracting bounding boxes, tracking persistent IDs, and calculating 2D pitch coordinates.
-                </p>
+            {/* Top Status Pill + Title */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '7px',
+                  backgroundColor: 'rgba(74, 222, 128, 0.12)',
+                  border: '1px solid rgba(74, 222, 128, 0.35)',
+                  color: '#4ADE80',
+                  padding: '4px 10px',
+                  borderRadius: '20px',
+                  fontSize: '0.68rem',
+                  fontFamily: 'monospace',
+                  fontWeight: 800,
+                  letterSpacing: '0.06em'
+                }}>
+                  <span>●</span>
+                  <span>NEURAL CV PIPELINE RUNNING</span>
+                </span>
+
+                <span style={{ fontSize: '0.72rem', fontFamily: 'monospace', color: 'var(--cream-beige)', opacity: 0.85 }}>
+                  {processingFps > 0 ? `${processingFps} FPS` : 'INITIALIZING'}
+                </span>
               </div>
+
+              <h3 style={{
+                margin: 0,
+                fontSize: '1.30rem',
+                fontWeight: 800,
+                color: '#FFF6EB',
+                fontFamily: 'Space Grotesk, sans-serif',
+                letterSpacing: '-0.02em'
+              }}>
+                Processing Match Telemetry
+              </h3>
+
+              <p style={{ margin: 0, fontSize: '0.80rem', color: 'rgba(232, 210, 181, 0.82)', lineHeight: 1.5 }}>
+                Running YOLOv8x object tracking, Lucas-Kanade optical flow, dynamic pitch homography, and tactical event detection.
+              </p>
+            </div>
+
+            {/* Live 4-Stage Pipeline Stepper */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              {[
+                { label: '01 · YOLOv8x + ByteTrack', min: 0, done: 75 },
+                { label: '02 · Optical Flow Pan', min: 75, done: 82 },
+                { label: '03 · Dynamic Homography H(t)', min: 82, done: 86 },
+                { label: '04 · Teams, Events & MP4', min: 86, done: 100 }
+              ].map((stage) => {
+                const isDone = progress >= stage.done;
+                const isActive = progress >= stage.min && progress < stage.done;
+                return (
+                  <div
+                    key={stage.label}
+                    style={{
+                      backgroundColor: isActive ? 'rgba(232, 210, 181, 0.12)' : 'rgba(0, 0, 0, 0.25)',
+                      border: `1px solid ${isDone ? 'rgba(74, 222, 128, 0.45)' : isActive ? 'rgba(232, 210, 181, 0.5)' : 'rgba(232, 210, 181, 0.12)'}`,
+                      borderRadius: '4px',
+                      padding: '8px 12px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      fontSize: '0.72rem',
+                      fontFamily: 'monospace',
+                      fontWeight: 700,
+                      color: isDone ? '#4ADE80' : isActive ? '#FFF6EB' : 'rgba(232, 210, 181, 0.5)'
+                    }}
+                  >
+                    <span>{stage.label}</span>
+                    <span>{isDone ? '✓' : isActive ? '•••' : '—'}</span>
+                  </div>
+                );
+              })}
             </div>
 
             {/* Progress Bar */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', fontFamily: 'monospace' }}>
-                <span style={{ color: 'var(--cream-beige)' }}>PROGRESS</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', fontFamily: 'monospace' }}>
+                <span style={{ color: 'var(--cream-beige)', fontWeight: 700 }}>OVERALL PROGRESS</span>
                 <span style={{ color: '#4ADE80', fontWeight: 800 }}>
                   {progress.toFixed(1)}% ({currentFrame} / {totalFrames} Frames)
                 </span>
               </div>
 
-              <div style={{ width: '100%', height: '10px', backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: '5px', overflow: 'hidden', border: '1px solid rgba(232, 210, 181, 0.2)' }}>
+              <div style={{ width: '100%', height: '8px', backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: '4px', overflow: 'hidden', border: '1px solid rgba(232, 210, 181, 0.18)' }}>
                 <div style={{ width: `${progress}%`, height: '100%', backgroundColor: '#4ADE80', backgroundImage: 'linear-gradient(90deg, #22C55E 0%, #4ADE80 100%)', transition: 'width 0.3s ease' }} />
               </div>
             </div>
 
-            {/* Telemetry info */}
+            {/* File Metadata Footer */}
             <div style={{
               display: 'flex',
               justifyContent: 'space-between',
+              alignItems: 'center',
               fontSize: '0.72rem',
-              color: 'var(--cream-beige)',
-              opacity: 0.85,
-              borderTop: '1px solid rgba(232, 210, 181, 0.12)',
+              fontFamily: 'monospace',
+              color: 'rgba(232, 210, 181, 0.78)',
+              borderTop: '1px solid rgba(232, 210, 181, 0.14)',
               paddingTop: '12px'
             }}>
-              <span>File: {videoFileName}</span>
-              <span>Processing Throughput: {processingFps} FPS</span>
+              <span>INPUT: {videoFileName}</span>
+              <span>ENGINE: YOLOv8x-Football</span>
             </div>
           </div>
         </main>

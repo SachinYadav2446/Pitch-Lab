@@ -6,7 +6,7 @@ import {
   AlertCircle, RefreshCw, Compass, FileVideo, Check, AlertTriangle, ShieldCheck
 } from 'lucide-react';
 
-const API_BASE = 'http://localhost:8002';
+const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8002';
 
 export default function StudioPage({ onBackToHome }) {
   // Page Modes: 'upload' (default) | 'processing' | 'results'

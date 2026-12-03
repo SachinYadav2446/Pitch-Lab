@@ -239,13 +239,14 @@ def process_video_task(job_id: str, video_path: str, max_frames: int, conf_thres
 
             current_players = []
             for pid, pdata in player_track.items():
-                pos_t = pdata.get("position_transformed")
+                pos_t = pdata.get("position_radar", pdata.get("position_transformed"))
                 px = float(np.clip(pos_t[0] if pos_t else 44.0, 0.0, 105.0))
                 py = float(np.clip(pos_t[1] if pos_t else 34.0, 0.0, 68.0))
-                spd = round(float(pdata.get("speed", 0.0)), 1)
+                raw_spd = float(pdata.get("speed", 0.0))
+                spd = round(min(raw_spd, 38.0), 1)
                 dist = round(float(pdata.get("distance", 0.0)), 1)
 
-                if spd > top_speed_map.get(pid, 0.0) and spd < 42.0:
+                if spd > top_speed_map.get(pid, 0.0):
                     top_speed_map[pid] = spd
                 if dist > distance_map.get(pid, 0.0):
                     distance_map[pid] = dist
@@ -263,7 +264,7 @@ def process_video_task(job_id: str, video_path: str, max_frames: int, conf_thres
 
             ball_telemetry = None
             if ball_bbox is not None and len(ball_bbox) == 4:
-                b_pos_t = ball_dict.get(1, {}).get("position_transformed")
+                b_pos_t = ball_dict.get(1, {}).get("position_radar", ball_dict.get(1, {}).get("position_transformed"))
                 bx_m = float(np.clip(b_pos_t[0] if b_pos_t else 44.0, 0.0, 105.0))
                 by_m = float(np.clip(b_pos_t[1] if b_pos_t else 34.0, 0.0, 68.0))
                 ball_telemetry = {

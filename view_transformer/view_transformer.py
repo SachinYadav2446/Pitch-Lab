@@ -99,8 +99,8 @@ class ViewTransformer:
 
         self.pixel_vertices = np.array([
             [0.0, self.smooth_bottom_y],
-            [w * 0.06, self.smooth_top_y],
-            [w * 0.94, self.smooth_top_y],
+            [w * 0.18, self.smooth_top_y],
+            [w * 0.82, self.smooth_top_y],
             [float(w), self.smooth_bottom_y],
         ], dtype=np.float32)
 

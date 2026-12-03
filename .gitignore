@@ -11,6 +11,7 @@ ENV/
 # Video uploads & outputs
 uploads/
 outputs/
+stubs/
 *.mp4
 !sample_match.mp4
 

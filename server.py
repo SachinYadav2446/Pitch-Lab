@@ -145,6 +145,12 @@ def process_video_task(job_id: str, video_path: str, max_frames: int, conf_thres
         resolved_model = model_name if (model_name and os.path.exists(model_name)) else get_default_model_path()
 
         # 1. Detection & ByteTrack Tracking (0% -> 75% progress)
+        stubs_dir = os.path.join(BASE_DIR, "stubs")
+        os.makedirs(stubs_dir, exist_ok=True)
+        video_stem = os.path.splitext(os.path.basename(video_path))[0]
+        track_stub = os.path.join(stubs_dir, f"{video_stem}_{actual_frames}_tracks.pkl")
+        cam_stub = os.path.join(stubs_dir, f"{video_stem}_{actual_frames}_cam.pkl")
+
         tracker = Tracker(resolved_model, frame_rate=fps, conf_thresh=conf_thresh)
 
         def on_yolo_progress(done, total):
@@ -153,12 +159,12 @@ def process_video_task(job_id: str, video_path: str, max_frames: int, conf_thres
             job["progress"] = round((done / max(total, 1)) * 75.0, 1)
             job["processing_fps"] = round(done / max(elapsed, 0.001), 1)
 
-        tracks = tracker.get_object_tracks(frames, read_from_stub=False, progress_callback=on_yolo_progress)
+        tracks = tracker.get_object_tracks(frames, read_from_stub=True, stub_path=track_stub, progress_callback=on_yolo_progress)
         tracker.add_position_to_tracks(tracks)
 
         # 2. Optical Flow Camera Movement Estimation (75% -> 82%)
         camera_movement_estimator = CameraMovementEstimator(frames[0])
-        camera_movement_per_frame = camera_movement_estimator.get_camera_movement(frames, read_from_stub=False)
+        camera_movement_per_frame = camera_movement_estimator.get_camera_movement(frames, read_from_stub=True, stub_path=cam_stub)
         camera_movement_estimator.add_adjust_positions_to_tracks(tracks, camera_movement_per_frame)
         job["progress"] = 82.0
 
@@ -507,4 +513,4 @@ def download_job_csv(job_id: str):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("server:app", host="0.0.0.0", port=8001, reload=True)
+    uvicorn.run("server:app", host="0.0.0.0", port=8002, reload=True)

@@ -5,7 +5,7 @@ import {
   AlertCircle, RefreshCw, Compass, FileVideo, Check, AlertTriangle, ShieldCheck
 } from 'lucide-react';
 
-const API_BASE = 'http://localhost:8001';
+const API_BASE = 'http://localhost:8002';
 
 export default function StudioPage({ onBackToHome }) {
   // Page Modes: 'upload' (default) | 'processing' | 'results'
@@ -55,6 +55,7 @@ export default function StudioPage({ onBackToHome }) {
   const radarSweepAngleRef = useRef(0);
   const scanLineYRef = useRef(0);
   const pollTimerRef = useRef(null);
+  const currentTimeRef = useRef(0);
 
   // Check backend health
   useEffect(() => {
@@ -180,7 +181,7 @@ export default function StudioPage({ onBackToHome }) {
 
     } catch (err) {
       setPageState('upload');
-      setErrorMessage(err.message || "Could not connect to FastAPI server on port 8001.");
+      setErrorMessage(err.message || "Could not connect to FastAPI server on port 8002.");
     }
   };
 
@@ -215,6 +216,7 @@ export default function StudioPage({ onBackToHome }) {
   };
 
   const handleSeek = (newTime) => {
+    currentTimeRef.current = newTime;
     setCurrentTime(newTime);
     if (videoRef.current) videoRef.current.currentTime = newTime;
   };
@@ -279,14 +281,23 @@ export default function StudioPage({ onBackToHome }) {
     let animId = null;
 
     const renderLoop = (timestamp) => {
-      const dt = (timestamp - lastTimestamp) / 1000;
+      const dt = Math.min(0.1, (timestamp - lastTimestamp) / 1000);
       lastTimestamp = timestamp;
 
-      let timeSec = currentTime;
+      const maxDur = duration > 0.2 ? duration : 6.0;
+      let timeSec = currentTimeRef.current;
+
       if (videoRef.current && !videoRef.current.paused) {
+        if (videoRef.current.currentTime >= maxDur) {
+          videoRef.current.currentTime = 0;
+          ballHistoryRef.current = [];
+        }
         timeSec = videoRef.current.currentTime;
-      } else if (isPlaying) {
-        timeSec = (currentTime + dt * playbackRate) % (duration || 6.0);
+        currentTimeRef.current = timeSec;
+        setCurrentTime(timeSec);
+      } else if (isPlaying && !videoRef.current) {
+        timeSec = (currentTimeRef.current + dt * playbackRate) % maxDur;
+        currentTimeRef.current = timeSec;
         setCurrentTime(timeSec);
       }
 
@@ -296,7 +307,7 @@ export default function StudioPage({ onBackToHome }) {
       const frameData = getFrameForTime(timeSec);
       if (frameData) {
         setCurrentFrameData(frameData);
-        if (frameData.ball && frameData.ball.pitch_x != null) {
+        if (frameData.ball && (frameData.ball.pitch_x != null || frameData.ball.bbox)) {
           ballHistoryRef.current.push({ ...frameData.ball, time: timeSec });
           if (ballHistoryRef.current.length > 25) ballHistoryRef.current.shift();
         }
@@ -625,7 +636,7 @@ export default function StudioPage({ onBackToHome }) {
     return () => {
       if (animId) cancelAnimationFrame(animId);
     };
-  }, [pageState, isPlaying, playbackRate, currentTime, duration, getFrameForTime, showBoxes, showRings, showVectors, showBallTrail, showOffside, showRadarVoronoi, showScanner, selectedPlayerId, videoUrl]);
+  }, [pageState, isPlaying, playbackRate, duration, getFrameForTime, showBoxes, showRings, showVectors, showBallTrail, showOffside, showRadarVoronoi, showScanner, selectedPlayerId, videoUrl]);
 
   const selectedPlayer = currentFrameData?.players?.find(p => p.id === selectedPlayerId) || currentFrameData?.players?.[0];
   const sortedSpeedPlayers = currentFrameData?.players 
@@ -1266,7 +1277,13 @@ export default function StudioPage({ onBackToHome }) {
                     playsInline
                     style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'contain' }}
                     onTimeUpdate={() => {
-                      if (videoRef.current) setCurrentTime(videoRef.current.currentTime);
+                      if (videoRef.current) {
+                        if (duration > 0.2 && videoRef.current.currentTime >= duration) {
+                          videoRef.current.currentTime = 0;
+                        }
+                        currentTimeRef.current = videoRef.current.currentTime;
+                        setCurrentTime(videoRef.current.currentTime);
+                      }
                     }}
                   />
                 )}

@@ -4,7 +4,7 @@ import {
   Download, FileSpreadsheet, Activity, ChevronRight, RefreshCw, Zap
 } from 'lucide-react';
 
-const API_BASE = 'http://localhost:8001';
+const API_BASE = 'http://localhost:8002';
 
 export default function NeuralStudioModal({ isOpen, onClose }) {
   const [backendStatus, setBackendStatus] = useState({ online: false, checking: true });

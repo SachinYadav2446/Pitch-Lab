@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { motion, useScroll, useTransform, useSpring, useMotionValueEvent } from 'framer-motion';
 import {
   Cpu, Radio, Compass, Users, Activity, Download,
@@ -209,7 +209,23 @@ function PipelineCard({ item, index, total, smoothProgress }) {
 
 export default function ProjectShowcase({ onLaunchStudio }) {
   const containerRef = useRef(null);
+  const trackRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [scrollDistance, setScrollDistance] = useState(1250);
+
+  useEffect(() => {
+    const updateDistance = () => {
+      if (trackRef.current) {
+        const totalTrackW = trackRef.current.scrollWidth;
+        const viewportW = window.innerWidth;
+        const dist = Math.max(400, totalTrackW - viewportW + 120);
+        setScrollDistance(dist);
+      }
+    };
+    updateDistance();
+    window.addEventListener('resize', updateDistance);
+    return () => window.removeEventListener('resize', updateDistance);
+  }, []);
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -228,8 +244,8 @@ export default function ProjectShowcase({ onLaunchStudio }) {
     setActiveIndex(idx);
   });
 
-  // Slide horizontal track from left-padded start until Stage 06 is cleanly centered/visible
-  const trackX = useTransform(smoothProgress, [0, 1], ['4vw', 'calc(-2420px + 92vw)']);
+  // Pure numeric pixel interpolation so Framer Motion animates smoothly across all 6 cards
+  const trackX = useTransform(smoothProgress, [0, 1], [36, -scrollDistance]);
   const progressBarWidth = useTransform(smoothProgress, [0, 1], ['0%', '100%']);
 
   const jumpToStage = (idx) => {
@@ -366,8 +382,9 @@ export default function ProjectShowcase({ onLaunchStudio }) {
         </div>
 
         {/* Horizontal Moving Track (Right -> Left as user scrolls) */}
-        <div style={{ width: '100%', display: 'flex', alignItems: 'center', overflow: 'visible', my: 'auto' }}>
+        <div style={{ width: '100%', display: 'flex', alignItems: 'center', overflow: 'visible', margin: 'auto 0' }}>
           <motion.div
+            ref={trackRef}
             style={{
               x: trackX,
               display: 'flex',

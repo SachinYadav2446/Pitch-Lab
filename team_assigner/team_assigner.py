@@ -22,24 +22,15 @@ class TeamAssigner:
         y2 = max(y1 + 1, min(h, int(bbox[3])))
 
         image = frame[y1:y2, x1:x2]
-        top_half_image = image[0:max(1, int(image.shape[0] / 2)), :]
-        if top_half_image.size < 6:
+        ih, iw = image.shape[:2]
+        # Focus on the center torso/chest region to avoid background grass corners
+        ty1, ty2 = int(ih * 0.15), max(int(ih * 0.15) + 2, int(ih * 0.48))
+        tx1, tx2 = int(iw * 0.22), max(int(iw * 0.22) + 2, int(iw * 0.78))
+        torso_crop = image[ty1:ty2, tx1:tx2]
+        if torso_crop.size < 6:
             return np.array([128.0, 128.0, 128.0])
 
-        kmeans = self.get_clustering_model(top_half_image)
-        labels = kmeans.labels_
-        clustered_image = labels.reshape(top_half_image.shape[0], top_half_image.shape[1])
-
-        corner_clusters = [
-            clustered_image[0, 0],
-            clustered_image[0, -1],
-            clustered_image[-1, 0],
-            clustered_image[-1, -1]
-        ]
-        non_player_cluster = max(set(corner_clusters), key=corner_clusters.count)
-        player_cluster = 1 - non_player_cluster
-
-        return kmeans.cluster_centers_[player_cluster]
+        return np.mean(torso_crop.reshape(-1, 3), axis=0)
 
     def assign_team_color(self, frames, player_tracks, sample_every=25):
         player_colors = []

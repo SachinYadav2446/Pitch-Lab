@@ -27,6 +27,7 @@ class ViewTransformer:
 
         self.perspective_transformer = cv2.getPerspectiveTransform(self.pixel_vertices, self.target_vertices)
         self.smooth_top_y = frame_h * 0.25
+        self.smooth_bottom_y = frame_h * 0.94
         self.smooth_zoom = 1.0
         self.base_left_x = 14.0
         self.smooth_pan_m = 0.0
@@ -47,12 +48,15 @@ class ViewTransformer:
         if left_green < right_green - 0.12:
             # Left endline / goal area is visible
             self.base_left_x = 0.0
+            self.base_span_x = 38.0
         elif right_green < left_green - 0.12:
             # Right endline / goal area is visible
             self.base_left_x = 67.0
+            self.base_span_x = 38.0
         else:
-            # Midfield tactical camera
-            self.base_left_x = 33.5
+            # Midfield wide tactical camera (covers center circle toward penalty box)
+            self.base_left_x = 30.0
+            self.base_span_x = 50.0
 
     def estimate_frame_homography(self, frame: np.ndarray, cam_dx: float = 0.0, cam_dy: float = 0.0):
         """
@@ -67,22 +71,26 @@ class ViewTransformer:
 
         green_mask = cv2.inRange(hsv, np.array([30, 35, 35]), np.array([90, 255, 255]))
         row_green_ratio = np.mean(green_mask > 0, axis=1)
-        pitch_rows = np.where(row_green_ratio > 0.35)[0]
+        pitch_rows = np.where(row_green_ratio > 0.55)[0]
 
-        detected_top_y = h * 0.25
+        detected_top_y = h * 0.28
+        detected_bottom_y = h * 0.94
         if len(pitch_rows) > 10:
             top_row = int(pitch_rows[0])
-            detected_top_y = float(np.clip((top_row / 180.0) * h, h * 0.12, h * 0.45))
+            bottom_row = int(pitch_rows[-1])
+            detected_top_y = float(np.clip((top_row / 180.0) * h, h * 0.15, h * 0.45))
+            detected_bottom_y = float(np.clip((bottom_row / 180.0) * h, h * 0.72, h * 0.98))
 
         self.smooth_top_y = 0.85 * self.smooth_top_y + 0.15 * detected_top_y
+        self.smooth_bottom_y = 0.85 * self.smooth_bottom_y + 0.15 * detected_bottom_y
 
         white_mask = cv2.inRange(hsv, np.array([0, 0, 185]), np.array([180, 65, 255]))
         pitch_white = cv2.bitwise_and(white_mask, cv2.dilate(green_mask, np.ones((5, 5), np.uint8)))
         lines = cv2.HoughLinesP(pitch_white, 1, np.pi / 180, threshold=25, minLineLength=20, maxLineGap=8)
         line_count = len(lines) if lines is not None else 0
 
-        visible_pitch_h = max(h * 0.35, h * 0.95 - self.smooth_top_y)
-        base_pitch_h = h * 0.70
+        visible_pitch_h = max(h * 0.32, self.smooth_bottom_y - self.smooth_top_y)
+        base_pitch_h = h * 0.65
         target_zoom = float(np.clip(base_pitch_h / visible_pitch_h, 0.80, 1.25))
         self.smooth_zoom = 0.9 * self.smooth_zoom + 0.1 * target_zoom
 
@@ -90,14 +98,13 @@ class ViewTransformer:
         self.smooth_pan_m = float(np.clip(self.smooth_pan_m + (cam_dx / max(w, 1)) * 18.0, -10.0, 10.0))
 
         self.pixel_vertices = np.array([
-            [0.0, h * 0.96],
+            [0.0, self.smooth_bottom_y],
             [w * 0.06, self.smooth_top_y],
             [w * 0.94, self.smooth_top_y],
-            [float(w), h * 0.96],
+            [float(w), self.smooth_bottom_y],
         ], dtype=np.float32)
 
-        # Standard TV broadcast camera covers ~38m horizontally at 1.0x zoom
-        span_x = 38.0 / self.smooth_zoom
+        span_x = getattr(self, "base_span_x", 42.0) / self.smooth_zoom
         self.target_vertices = np.array([
             [0.0, 64.0],
             [0.0, 4.0],

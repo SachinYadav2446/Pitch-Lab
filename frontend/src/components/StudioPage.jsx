@@ -425,18 +425,35 @@ export default function StudioPage({ onBackToHome }) {
 
       // Ball on broadcast feed
       if (frameData && frameData.ball) {
-        const bx = ((frameData.ball.pitch_x || 52) / 105) * (bw - 160) + 80;
-        const by = ((frameData.ball.pitch_y || 34) / 68) * (bh - 140) + 70;
+        const vidW = videoRef.current?.videoWidth || 1280;
+        const vidH = videoRef.current?.videoHeight || 720;
+        const sx = bw / vidW;
+        const sy = bh / vidH;
+
+        let bx, by;
+        if (frameData.ball.bbox && frameData.ball.bbox.length === 4) {
+          bx = ((frameData.ball.bbox[0] + frameData.ball.bbox[2]) / 2) * sx;
+          by = ((frameData.ball.bbox[1] + frameData.ball.bbox[3]) / 2) * sy;
+        } else {
+          bx = ((frameData.ball.pitch_x || 52) / 105) * (bw - 160) + 80;
+          by = ((frameData.ball.pitch_y || 34) / 68) * (bh - 140) + 70;
+        }
 
         if (showBallTrail && ballHistoryRef.current.length > 1) {
           bCtx.beginPath();
           ballHistoryRef.current.forEach((pt, i) => {
-            const hx = ((pt.pitch_x || 52) / 105) * (bw - 160) + 80;
-            const hy = ((pt.pitch_y || 34) / 68) * (bh - 140) + 70;
+            let hx, hy;
+            if (pt.bbox && pt.bbox.length === 4) {
+              hx = ((pt.bbox[0] + pt.bbox[2]) / 2) * sx;
+              hy = ((pt.bbox[1] + pt.bbox[3]) / 2) * sy;
+            } else {
+              hx = ((pt.pitch_x || 52) / 105) * (bw - 160) + 80;
+              hy = ((pt.pitch_y || 34) / 68) * (bh - 140) + 70;
+            }
             if (i === 0) bCtx.moveTo(hx, hy);
             else bCtx.lineTo(hx, hy);
           });
-          bCtx.strokeStyle = 'rgba(255, 215, 0, 0.4)';
+          bCtx.strokeStyle = 'rgba(255, 215, 0, 0.5)';
           bCtx.lineWidth = 2.5;
           bCtx.stroke();
         }
@@ -945,6 +962,29 @@ export default function StudioPage({ onBackToHome }) {
                 Or test instantly with pre-downloaded broadcast clips:
               </span>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
+                <button
+                  onClick={() => handleStartAnalysis(true, 'bundesliga_demo.mp4')}
+                  style={{
+                    backgroundColor: 'rgba(232, 210, 181, 0.22)',
+                    border: '1px solid rgba(232, 210, 181, 0.55)',
+                    color: '#FFF6EB',
+                    borderRadius: '4px',
+                    padding: '7px 14px',
+                    fontSize: '0.74rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    transition: 'all 0.15s ease'
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(232, 210, 181, 0.34)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'rgba(232, 210, 181, 0.22)')}
+                >
+                  <Zap size={12} color="var(--cream-beige)" />
+                  <span>DFL Bundesliga Match (1080p)</span>
+                </button>
+
                 <button
                   onClick={() => handleStartAnalysis(true, 'match_broadcast_demo.mp4')}
                   style={{

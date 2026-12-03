@@ -118,13 +118,14 @@ export default function Hero({ onLaunchStudio }) {
             maxWidth: '520px',
             marginBottom: '34px'
           }}>
-            Autonomous Spatial Intelligence for Elite Football.
+            Broadcast Football Video In. YOLOv8x Tracking, 2D Radar &amp; Physical Kinematics Out.
           </p>
 
-          {/* 3. Action Button */}
+          {/* 3. Action Buttons */}
           <div style={{
             display: 'flex',
             alignItems: 'center',
+            flexWrap: 'wrap',
             gap: '14px'
           }}>
             <button
@@ -136,9 +137,24 @@ export default function Hero({ onLaunchStudio }) {
                 fontSize: '0.90rem'
               }}
             >
-              <span>Explore Vision Studio</span>
+              <span>Launch Analytics Studio</span>
               <ArrowRight size={14} color="var(--cream-beige)" />
             </button>
+
+            <a
+              href="#project-pipeline"
+              style={{
+                color: 'var(--burgundy-deep)',
+                fontWeight: 700,
+                fontSize: '0.86rem',
+                textDecoration: 'none',
+                padding: '10px 18px',
+                borderRadius: '24px',
+                border: '1.5px solid rgba(89, 9, 7, 0.35)'
+              }}
+            >
+              How It Works
+            </a>
           </div>
         </div>
 

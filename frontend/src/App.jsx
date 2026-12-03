@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
+import ProjectShowcase from './components/ProjectShowcase';
 import FeatureExplorer from './components/FeatureExplorer';
 import StudioPage from './components/StudioPage';
 import Footer from './components/Footer';
@@ -81,7 +82,10 @@ export default function App() {
             {/* Section 1: Hero Section */}
             <Hero onLaunchStudio={navigateToStudio} />
 
-            {/* Section 2: Interactive Feature & Subfeature Matrix with LineSidebar */}
+            {/* Section 2: End-to-End Neural Pipeline & Project Overview */}
+            <ProjectShowcase onLaunchStudio={navigateToStudio} />
+
+            {/* Section 3: Interactive Feature & Subfeature Matrix with LineSidebar */}
             <FeatureExplorer
               externalFeatureIndex={selectedFeatureIndex}
               onFeatureChange={setSelectedFeatureIndex}

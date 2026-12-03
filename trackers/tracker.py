@@ -54,6 +54,7 @@ class Tracker:
             detections_batch = self.model.predict(
                 batch,
                 conf=self.conf_thresh,
+                iou=0.45,
                 imgsz=self.imgsz,
                 verbose=False
             )
@@ -101,8 +102,12 @@ class Tracker:
 
             for frame_detection in detection_with_tracks:
                 bbox = frame_detection[0].tolist()
+                det_conf = float(frame_detection[2]) if frame_detection[2] is not None else 1.0
                 cls_id = int(frame_detection[3])
                 track_id = int(frame_detection[4])
+
+                if det_conf < 0.28:
+                    continue
 
                 if player_key in cls_names_inv and cls_id == cls_names_inv[player_key]:
                     tracks["players"][frame_num][track_id] = {"bbox": bbox}

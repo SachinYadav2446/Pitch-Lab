@@ -20,6 +20,7 @@ from player_ball_assigner import PlayerBallAssigner
 from speed_and_distance_estimator import SpeedAndDistance_Estimator
 from event_detector import TacticalEventDetector
 from reid import PlayerReIdentifier
+from tactical_analytics import MatchIntelligenceAnalyzer
 
 app = FastAPI(
     title="PitchVision AI - Neural Football Analytics API",
@@ -298,6 +299,10 @@ def process_video_task(job_id: str, video_path: str, max_frames: int, conf_thres
         event_detector = TacticalEventDetector(sprint_threshold_kmh=21.0, sprint_cooldown_sec=1.5)
         event_report = event_detector.detect_events(telemetry_frames)
 
+        # 9. Advanced Match Intelligence (Line Height, Pressing, xT, Workload Zones, Pass Chains)
+        intel_analyzer = MatchIntelligenceAnalyzer()
+        tactical_summary = intel_analyzer.analyze(telemetry_frames, event_report["events"])
+
         # 9. Render Annotated MP4 Video + Preview JPG
         preview_rel_path = None
         annotated_video_url = None
@@ -355,7 +360,8 @@ def process_video_task(job_id: str, video_path: str, max_frames: int, conf_thres
             "distances": distances,
             "events": event_report["events"],
             "event_summary": event_report["summary"],
-            "reid_stats": reid_stats
+            "reid_stats": reid_stats,
+            "tactical_summary": tactical_summary
         }
         job["telemetry"] = telemetry_frames
 

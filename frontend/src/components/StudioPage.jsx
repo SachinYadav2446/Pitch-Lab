@@ -1915,6 +1915,7 @@ export default function StudioPage({ onBackToHome }) {
             }}>
               {[
                 { id: 'kinematics', label: 'Physical Kinematics & Sprints', icon: Activity },
+                { id: 'intel', label: 'Match Intelligence (xT, Pressing & Zones)', icon: ShieldCheck },
                 { id: 'events', label: `Match Events (${jobResult?.events?.length || 0})`, icon: Zap },
                 { id: 'tactical', label: 'Heatmaps, Pass Network & Compactness', icon: Compass },
                 { id: 'raw', label: 'Raw Telemetry Table & Exports', icon: FileSpreadsheet }
@@ -2044,6 +2045,77 @@ export default function StudioPage({ onBackToHome }) {
                           </strong>
                         </div>
                       )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'intel' && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
+                  {/* 1. Defensive Line Height & Width */}
+                  <div style={{ backgroundColor: 'rgba(0,0,0,0.3)', border: '1px solid rgba(232, 210, 181, 0.16)', borderRadius: '4px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ fontSize: '0.70rem', fontWeight: 800, color: 'var(--cream-beige)' }}>1. DEFENSIVE LINE &amp; TEAM WIDTH (LIVE)</div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', fontFamily: 'monospace' }}>
+                      <span style={{ color: '#FF8A8A' }}>Alpha Line / Width:</span>
+                      <strong>{currentFrameData?.tactical?.alpha_line_m ?? jobResult?.tactical_summary?.alpha_avg_line_m ?? 0}m / {currentFrameData?.tactical?.alpha_width_m ?? jobResult?.tactical_summary?.alpha_avg_width_m ?? 0}m</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', fontFamily: 'monospace' }}>
+                      <span style={{ color: '#8ECAE6' }}>Beta Line / Width:</span>
+                      <strong>{currentFrameData?.tactical?.beta_line_m ?? jobResult?.tactical_summary?.beta_avg_line_m ?? 0}m / {currentFrameData?.tactical?.beta_width_m ?? jobResult?.tactical_summary?.beta_avg_width_m ?? 0}m</strong>
+                    </div>
+                  </div>
+
+                  {/* 2. Pressing Intensity */}
+                  <div style={{ backgroundColor: 'rgba(0,0,0,0.3)', border: '1px solid rgba(232, 210, 181, 0.16)', borderRadius: '4px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ fontSize: '0.70rem', fontWeight: 800, color: 'var(--cream-beige)' }}>2. PRESSING INTENSITY (3-DEFENDER DIST)</div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: '1.25rem', fontWeight: 900, fontFamily: 'monospace', color: currentFrameData?.tactical?.is_high_press ? '#FF8A8A' : '#4ADE80' }}>
+                        {currentFrameData?.tactical?.pressing_dist_m ?? jobResult?.tactical_summary?.avg_pressing_dist_m ?? '—'} m
+                      </span>
+                      <span style={{
+                        fontSize: '0.66rem', fontWeight: 800, fontFamily: 'monospace', padding: '3px 8px', borderRadius: '3px',
+                        backgroundColor: currentFrameData?.tactical?.is_high_press ? 'rgba(230, 57, 70, 0.28)' : 'rgba(74, 222, 128, 0.15)',
+                        color: currentFrameData?.tactical?.is_high_press ? '#FF8A8A' : '#4ADE80'
+                      }}>
+                        {currentFrameData?.tactical?.is_high_press ? 'HIGH PRESS' : `HIGH PRESS: ${jobResult?.tactical_summary?.high_press_pct ?? 0}%`}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* 3. Expected Threat (xT) & Progressive Passes */}
+                  <div style={{ backgroundColor: 'rgba(0,0,0,0.3)', border: '1px solid rgba(232, 210, 181, 0.16)', borderRadius: '4px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ fontSize: '0.70rem', fontWeight: 800, color: 'var(--cream-beige)' }}>3. EXPECTED THREAT (xT) &amp; PROGRESSIVE</div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', fontFamily: 'monospace' }}>
+                      <span style={{ color: '#FF8A8A' }}>Alpha xT / Prog:</span>
+                      <strong>+{jobResult?.tactical_summary?.alpha_xt ?? 0} xT ({jobResult?.tactical_summary?.alpha_progressive_passes ?? 0} prog)</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', fontFamily: 'monospace' }}>
+                      <span style={{ color: '#8ECAE6' }}>Beta xT / Prog:</span>
+                      <strong>+{jobResult?.tactical_summary?.beta_xt ?? 0} xT ({jobResult?.tactical_summary?.beta_progressive_passes ?? 0} prog)</strong>
+                    </div>
+                  </div>
+
+                  {/* 4. FIFA Workload Zones */}
+                  <div style={{ backgroundColor: 'rgba(0,0,0,0.3)', border: '1px solid rgba(232, 210, 181, 0.16)', borderRadius: '4px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ fontSize: '0.70rem', fontWeight: 800, color: 'var(--cream-beige)' }}>4. FIFA PHYSICAL WORKLOAD ZONES</div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', fontSize: '0.74rem', fontFamily: 'monospace' }}>
+                      <div>Walk (&lt;7k): <strong>{jobResult?.tactical_summary?.workload_zones_pct?.walk ?? 0}%</strong></div>
+                      <div>Jog (7-15k): <strong>{jobResult?.tactical_summary?.workload_zones_pct?.jog ?? 0}%</strong></div>
+                      <div style={{ color: '#FFD700' }}>Run (15-21k): <strong>{jobResult?.tactical_summary?.workload_zones_pct?.run ?? 0}%</strong></div>
+                      <div style={{ color: '#FF8A8A' }}>Sprint (&gt;21k): <strong>{jobResult?.tactical_summary?.workload_zones_pct?.sprint ?? 0}%</strong></div>
+                    </div>
+                  </div>
+
+                  {/* 5. Pass Accuracy & Chains */}
+                  <div style={{ backgroundColor: 'rgba(0,0,0,0.3)', border: '1px solid rgba(232, 210, 181, 0.16)', borderRadius: '4px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ fontSize: '0.70rem', fontWeight: 800, color: 'var(--cream-beige)' }}>5. PASS ACCURACY &amp; POSSESSION CHAINS</div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', fontFamily: 'monospace' }}>
+                      <span>Alpha / Beta Pass Acc:</span>
+                      <strong style={{ color: '#4ADE80' }}>{jobResult?.tactical_summary?.alpha_pass_accuracy ?? 100}% / {jobResult?.tactical_summary?.beta_pass_accuracy ?? 100}%</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', fontFamily: 'monospace' }}>
+                      <span>Longest / Avg Pass Chain:</span>
+                      <strong>{jobResult?.tactical_summary?.longest_pass_chain ?? 0} / {jobResult?.tactical_summary?.avg_pass_chain ?? 0} passes</strong>
                     </div>
                   </div>
                 </div>

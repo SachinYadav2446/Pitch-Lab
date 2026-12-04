@@ -214,8 +214,12 @@ export default function StudioPage({ onBackToHome }) {
     setIsPlaying(prev => {
       const next = !prev;
       if (videoRef.current) {
-        if (next) videoRef.current.play().catch(() => {});
-        else videoRef.current.pause();
+        if (next && playbackRate >= 0.25) {
+          videoRef.current.playbackRate = playbackRate;
+          videoRef.current.play().catch(() => {});
+        } else {
+          videoRef.current.pause();
+        }
       }
       return next;
     });
@@ -229,8 +233,35 @@ export default function StudioPage({ onBackToHome }) {
 
   const changeSpeed = (rate) => {
     setPlaybackRate(rate);
-    if (videoRef.current) videoRef.current.playbackRate = rate;
+    if (videoRef.current) {
+      if (rate < 0.25) {
+        // Ultra-slow-mo (0.1x) is stepped smoothly by renderLoop since browsers clamp native <0.25x
+        videoRef.current.pause();
+      } else {
+        try {
+          videoRef.current.playbackRate = rate;
+        } catch (e) {}
+        if (isPlaying && videoRef.current.paused) {
+          videoRef.current.play().catch(() => {});
+        }
+      }
+    }
   };
+
+  useEffect(() => {
+    if (pageState === 'results' && videoRef.current) {
+      if (playbackRate < 0.25) {
+        videoRef.current.pause();
+      } else {
+        try {
+          videoRef.current.playbackRate = playbackRate;
+        } catch (e) {}
+        if (isPlaying && videoRef.current.paused) {
+          videoRef.current.play().catch(() => {});
+        }
+      }
+    }
+  }, [pageState, videoUrl, playbackRate, isPlaying]);
 
   // Export handlers
   const handleExportJson = () => {
@@ -293,10 +324,28 @@ export default function StudioPage({ onBackToHome }) {
       const maxDur = duration > 0.2 ? duration : 6.0;
       let timeSec = currentTimeRef.current;
 
-      if (videoRef.current && !videoRef.current.paused) {
+      if (isPlaying && playbackRate < 0.25) {
+        // Ultra-slow-motion stepping (0.1x) synced directly to video frame
+        timeSec = currentTimeRef.current + dt * playbackRate;
+        if (timeSec >= maxDur) {
+          timeSec = 0;
+          ballHistoryRef.current = [];
+        }
+        currentTimeRef.current = timeSec;
+        setCurrentTime(timeSec);
+        if (videoRef.current) {
+          if (!videoRef.current.paused) videoRef.current.pause();
+          if (Math.abs(videoRef.current.currentTime - timeSec) > 0.015) {
+            videoRef.current.currentTime = timeSec;
+          }
+        }
+      } else if (videoRef.current && !videoRef.current.paused) {
         if (videoRef.current.currentTime >= maxDur) {
           videoRef.current.currentTime = 0;
           ballHistoryRef.current = [];
+        }
+        if (Math.abs(videoRef.current.playbackRate - playbackRate) > 0.01) {
+          try { videoRef.current.playbackRate = playbackRate; } catch (e) {}
         }
         timeSec = videoRef.current.currentTime;
         currentTimeRef.current = timeSec;

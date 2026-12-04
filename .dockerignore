@@ -1,0 +1,11 @@
+.git
+frontend/
+node_modules/
+__pycache__/
+*.pyc
+uploads/
+outputs/
+stubs/
+*.log
+_ref_football_yolo/
+scratch_*

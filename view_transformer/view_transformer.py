@@ -120,10 +120,9 @@ class ViewTransformer:
         self.smooth_pan_m = float(np.clip(self.smooth_pan_m + (cam_dx / max(w, 1)) * 18.0, -10.0, 10.0))
 
         # Automatic diagonal perspective skew compensation from pitch line angle
-        # When camera angles toward a corner (e.g. -12 deg), shift Top-Left right so goal line aligns with X=0
         skew_norm = float(np.clip(-self.smooth_angle / 14.0, -1.0, 1.0))
-        tl_x = w * np.clip(0.18 + skew_norm * 0.22, 0.08, 0.42)
-        tr_x = w * np.clip(0.82 + skew_norm * 0.12, 0.65, 0.96)
+        tl_x = w * np.clip(0.16 + skew_norm * 0.11, 0.08, 0.30)
+        tr_x = w * np.clip(0.84 + skew_norm * 0.10, 0.70, 0.96)
         bl_y = float(np.clip(self.smooth_bottom_y - max(0.0, skew_norm) * h * 0.18, h * 0.65, h * 0.98))
         br_y = float(np.clip(self.smooth_bottom_y - max(0.0, -skew_norm) * h * 0.18, h * 0.65, h * 0.98))
         tl_y = float(np.clip(self.smooth_top_y + max(0.0, skew_norm) * h * 0.05, h * 0.15, h * 0.48))

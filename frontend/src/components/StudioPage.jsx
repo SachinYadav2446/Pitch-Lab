@@ -49,14 +49,11 @@ export default function StudioPage({ onBackToHome }) {
   const [showBallTrail, setShowBallTrail] = useState(true);
   const [showOffside, setShowOffside] = useState(true);
   const [showRadarVoronoi, setShowRadarVoronoi] = useState(true);
-  const [showScanner, setShowScanner] = useState(true);
 
   const videoRef = useRef(null);
   const broadcastCanvasRef = useRef(null);
   const radarCanvasRef = useRef(null);
   const ballHistoryRef = useRef([]);
-  const radarSweepAngleRef = useRef(0);
-  const scanLineYRef = useRef(0);
   const pollTimerRef = useRef(null);
   const currentTimeRef = useRef(0);
 
@@ -356,9 +353,6 @@ export default function StudioPage({ onBackToHome }) {
         setCurrentTime(timeSec);
       }
 
-      radarSweepAngleRef.current = (radarSweepAngleRef.current + dt * 2.2) % (Math.PI * 2);
-      scanLineYRef.current = (scanLineYRef.current + dt * 180) % 720;
-
       const frameData = getFrameForTime(timeSec);
       if (frameData) {
         setCurrentFrameData(frameData);
@@ -377,17 +371,6 @@ export default function StudioPage({ onBackToHome }) {
       if (!videoUrl) {
         bCtx.fillStyle = '#16281B';
         bCtx.fillRect(0, 0, bw, bh);
-      }
-
-      // Scanner beam
-      if (showScanner) {
-        const sy = scanLineYRef.current;
-        const grad = bCtx.createLinearGradient(0, sy - 20, 0, sy + 20);
-        grad.addColorStop(0, 'rgba(232, 210, 181, 0)');
-        grad.addColorStop(0.5, 'rgba(232, 210, 181, 0.18)');
-        grad.addColorStop(1, 'rgba(232, 210, 181, 0)');
-        bCtx.fillStyle = grad;
-        bCtx.fillRect(0, sy - 20, bw, 40);
       }
 
       // Offside line
@@ -596,22 +579,6 @@ export default function StudioPage({ onBackToHome }) {
         }
       }
 
-      // Radar Sweeper Beam
-      rCtx.save();
-      const sweepAngle = radarSweepAngleRef.current;
-      const sweepRadius = Math.max(rw, rh) * 0.6;
-      const sweepGrad = rCtx.createRadialGradient(rw / 2, rh / 2, 5, rw / 2, rh / 2, sweepRadius);
-      sweepGrad.addColorStop(0, 'rgba(232, 210, 181, 0.15)');
-      sweepGrad.addColorStop(1, 'rgba(232, 210, 181, 0)');
-
-      rCtx.beginPath();
-      rCtx.moveTo(rw / 2, rh / 2);
-      rCtx.arc(rw / 2, rh / 2, sweepRadius, sweepAngle - 0.35, sweepAngle);
-      rCtx.closePath();
-      rCtx.fillStyle = sweepGrad;
-      rCtx.fill();
-      rCtx.restore();
-
       // Dynamic Camera Viewport Frustum from Neural Pipeline
       const frustum = frameData?.camera_frustum || [
         [22.0, 6.0], [64.0, 6.0], [68.0, 64.0], [18.0, 64.0]
@@ -704,7 +671,7 @@ export default function StudioPage({ onBackToHome }) {
     return () => {
       if (animId) cancelAnimationFrame(animId);
     };
-  }, [pageState, isPlaying, playbackRate, duration, getFrameForTime, showBoxes, showRings, showVectors, showBallTrail, showOffside, showRadarVoronoi, showScanner, selectedPlayerId, videoUrl]);
+  }, [pageState, isPlaying, playbackRate, duration, getFrameForTime, showBoxes, showRings, showVectors, showBallTrail, showOffside, showRadarVoronoi, selectedPlayerId, videoUrl]);
 
   const selectedPlayer = currentFrameData?.players?.find(p => p.id === selectedPlayerId) || currentFrameData?.players?.[0];
   const sortedSpeedPlayers = currentFrameData?.players 
@@ -726,8 +693,8 @@ export default function StudioPage({ onBackToHome }) {
       <header style={{
         backgroundColor: '#300403',
         backgroundImage: 'linear-gradient(180deg, #430504 0%, #2A0302 100%)',
-        borderBottom: '1.5px solid rgba(232, 210, 181, 0.22)',
-        padding: '16px 40px',
+        borderBottom: '1px solid rgba(232, 210, 181, 0.2)',
+        padding: '10px 24px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -806,49 +773,49 @@ export default function StudioPage({ onBackToHome }) {
           ======================================================== */}
       {pageState === 'upload' && (
         <main style={{
-          maxWidth: '820px',
-          margin: '50px auto 80px',
-          padding: '0 24px',
+          maxWidth: '780px',
+          margin: '28px auto 48px',
+          padding: '0 20px',
           width: '100%',
           boxSizing: 'border-box'
         }}>
           {/* Section Heading */}
-          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+          <div style={{ textAlign: 'center', marginBottom: '22px' }}>
             <div style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '8px',
+              gap: '6px',
               backgroundColor: 'var(--burgundy-deep)',
               color: 'var(--cream-beige)',
-              padding: '5px 14px',
-              borderRadius: '20px',
-              fontSize: '0.70rem',
+              padding: '4px 12px',
+              borderRadius: '16px',
+              fontSize: '0.64rem',
               fontWeight: 800,
               letterSpacing: '0.08em',
               textTransform: 'uppercase',
-              marginBottom: '14px'
+              marginBottom: '10px'
             }}>
-              <Zap size={12} color="var(--cream-beige)" />
+              <Zap size={11} color="var(--cream-beige)" />
               <span>SPATIAL COMPUTER VISION PIPELINE</span>
             </div>
 
             <h1 style={{
-              fontSize: 'clamp(2.1rem, 3.4vw, 2.8rem)',
+              fontSize: 'clamp(1.6rem, 2.4vw, 2.05rem)',
               fontWeight: 800,
               color: 'var(--burgundy-deep)',
               letterSpacing: '-0.03em',
-              margin: '0 0 10px 0'
+              margin: '0 0 8px 0'
             }}>
               Upload Match Video for Analytics
             </h1>
 
             <p style={{
-              fontSize: '0.94rem',
+              fontSize: '0.84rem',
               color: '#380504',
               opacity: 0.88,
-              maxWidth: '600px',
+              maxWidth: '560px',
               margin: '0 auto',
-              lineHeight: 1.55
+              lineHeight: 1.5
             }}>
               Select or drop broadcast match footage. Our neural engine will detect all 22 players, project metric 2D pitch coordinates, and compute physical sprint analytics.
             </p>
@@ -1359,17 +1326,17 @@ export default function StudioPage({ onBackToHome }) {
         <main style={{
           maxWidth: '1440px',
           margin: '0 auto',
-          padding: '16px 24px 84px',
+          padding: '12px 20px 36px',
           width: '100%',
           boxSizing: 'border-box',
           display: 'flex',
           flexDirection: 'column',
-          gap: '18px'
+          gap: '14px'
         }}>
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'minmax(0, 1.58fr) minmax(0, 1fr)',
-            gap: '18px',
+            gridTemplateColumns: 'minmax(0, 1.62fr) minmax(0, 1fr)',
+            gap: '14px',
             alignItems: 'start',
             width: '100%',
             boxSizing: 'border-box'
@@ -1667,8 +1634,7 @@ export default function StudioPage({ onBackToHome }) {
                       { label: 'BBoxes', state: showBoxes, setter: setShowBoxes },
                       { label: 'Rings', state: showRings, setter: setShowRings },
                       { label: 'Heading', state: showVectors, setter: setShowVectors },
-                      { label: 'Offside', state: showOffside, setter: setShowOffside },
-                      { label: 'Scanner', state: showScanner, setter: setShowScanner }
+                      { label: 'Offside', state: showOffside, setter: setShowOffside }
                     ].map(layer => (
                       <button
                         key={layer.label}
@@ -1909,16 +1875,17 @@ export default function StudioPage({ onBackToHome }) {
             {/* Tabs Bar */}
             <div style={{
               display: 'flex',
+              flexWrap: 'wrap',
               backgroundColor: '#2A0302',
               borderBottom: '1px solid rgba(232, 210, 181, 0.15)',
-              padding: '4px 16px'
+              padding: '2px 12px'
             }}>
               {[
-                { id: 'kinematics', label: 'Physical Kinematics & Sprints', icon: Activity },
-                { id: 'intel', label: 'Match Intelligence (xT, Pressing & Zones)', icon: ShieldCheck },
-                { id: 'events', label: `Match Events (${jobResult?.events?.length || 0})`, icon: Zap },
-                { id: 'tactical', label: 'Heatmaps, Pass Network & Compactness', icon: Compass },
-                { id: 'raw', label: 'Raw Telemetry Table & Exports', icon: FileSpreadsheet }
+                { id: 'kinematics', label: 'Kinematics & Sprints', icon: Activity },
+                { id: 'intel', label: 'Match Intelligence (xT & Press)', icon: ShieldCheck },
+                { id: 'events', label: `Events (${jobResult?.events?.length || 0})`, icon: Zap },
+                { id: 'tactical', label: 'Heatmaps & Pass Net', icon: Compass },
+                { id: 'raw', label: 'Raw Telemetry & CSV', icon: FileSpreadsheet }
               ].map(tab => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -1931,16 +1898,16 @@ export default function StudioPage({ onBackToHome }) {
                       border: 'none',
                       borderBottom: `2px solid ${isActive ? 'var(--cream-beige)' : 'transparent'}`,
                       color: isActive ? '#FFF6EB' : 'rgba(232, 210, 181, 0.65)',
-                      padding: '10px 18px',
-                      fontSize: '0.78rem',
+                      padding: '8px 14px',
+                      fontSize: '0.73rem',
                       fontWeight: 800,
                       cursor: 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
-                      gap: '6px'
+                      gap: '5px'
                     }}
                   >
-                    <Icon size={14} />
+                    <Icon size={13} />
                     <span>{tab.label}</span>
                   </button>
                 );

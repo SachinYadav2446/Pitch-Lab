@@ -161,6 +161,9 @@ def process_video_task(job_id: str, video_path: str, max_frames: int, conf_thres
             job["processing_fps"] = round(done / max(elapsed, 0.001), 1)
 
         tracks = tracker.get_object_tracks(frames, read_from_stub=True, stub_path=track_stub, progress_callback=on_yolo_progress)
+
+        # Interpolate missing ball detections BEFORE position & homography transforms
+        tracks["ball"] = tracker.interpolate_ball_positions(tracks["ball"])
         tracker.add_position_to_tracks(tracks)
 
         # 2. Optical Flow Camera Movement Estimation (75% -> 82%)
@@ -177,9 +180,6 @@ def process_video_task(job_id: str, video_path: str, max_frames: int, conf_thres
             camera_movement_per_frame=camera_movement_per_frame
         )
         job["progress"] = 86.0
-
-        # 4. Ball Trajectory Interpolation (pandas)
-        tracks["ball"] = tracker.interpolate_ball_positions(tracks["ball"])
 
         # 5. Speed & Distance Estimation
         speed_and_distance_estimator = SpeedAndDistance_Estimator(frame_rate=fps)

@@ -5,8 +5,6 @@ import ProjectShowcase from './components/ProjectShowcase';
 import FeatureExplorer from './components/FeatureExplorer';
 import StudioPage from './components/StudioPage';
 import Footer from './components/Footer';
-import FloatingChatbotButton from './components/FloatingChatbotButton';
-import TacticalAiModal from './components/TacticalAiModal';
 
 export default function App() {
   const [currentView, setCurrentView] = useState(() => {
@@ -16,7 +14,6 @@ export default function App() {
     return 'home';
   });
 
-  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [selectedFeatureIndex, setSelectedFeatureIndex] = useState(0);
 
   // Sync hash changes with currentView
@@ -97,15 +94,6 @@ export default function App() {
           <Footer />
         </>
       )}
-
-      {/* Floating AI Tactical Copilot Button (Right Side) */}
-      <FloatingChatbotButton onClick={() => setIsAiModalOpen(true)} />
-
-      {/* GenAI Tactical Copilot Modal */}
-      <TacticalAiModal
-        isOpen={isAiModalOpen}
-        onClose={() => setIsAiModalOpen(false)}
-      />
     </div>
   );
 }

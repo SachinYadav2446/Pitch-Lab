@@ -144,12 +144,13 @@ def process_video_task(job_id: str, video_path: str, max_frames: int, conf_thres
 
         start_proc_time = time.time()
         resolved_model = model_name if (model_name and os.path.exists(model_name)) else get_default_model_path()
+        model_stem = os.path.splitext(os.path.basename(resolved_model))[0]
 
         # 1. Detection & ByteTrack Tracking (0% -> 75% progress)
         stubs_dir = os.path.join(BASE_DIR, "stubs")
         os.makedirs(stubs_dir, exist_ok=True)
         video_stem = os.path.splitext(os.path.basename(video_path))[0]
-        track_stub = os.path.join(stubs_dir, f"{video_stem}_{actual_frames}_tracks.pkl")
+        track_stub = os.path.join(stubs_dir, f"{video_stem}_{model_stem}_{actual_frames}_tracks.pkl")
         cam_stub = os.path.join(stubs_dir, f"{video_stem}_{actual_frames}_cam.pkl")
 
         tracker = Tracker(resolved_model, frame_rate=fps, conf_thresh=conf_thresh)

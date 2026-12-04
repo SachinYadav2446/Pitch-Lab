@@ -19,6 +19,7 @@ from team_assigner import TeamAssigner
 from player_ball_assigner import PlayerBallAssigner
 from speed_and_distance_estimator import SpeedAndDistance_Estimator
 from event_detector import TacticalEventDetector
+from reid import PlayerReIdentifier
 
 app = FastAPI(
     title="PitchVision AI - Neural Football Analytics API",
@@ -162,6 +163,10 @@ def process_video_task(job_id: str, video_path: str, max_frames: int, conf_thres
             job["processing_fps"] = round(done / max(elapsed, 0.001), 1)
 
         tracks = tracker.get_object_tracks(frames, read_from_stub=True, stub_path=track_stub, progress_callback=on_yolo_progress)
+
+        # Appearance + Spatiotemporal Player Re-Identification (merge broken tracklets)
+        reid_engine = PlayerReIdentifier(fps=fps, sim_threshold=0.78, max_gap_sec=6.0)
+        tracks["players"], reid_stats = reid_engine.reidentify_tracks(frames, tracks["players"])
 
         # Interpolate missing ball detections BEFORE position & homography transforms
         tracks["ball"] = tracker.interpolate_ball_positions(tracks["ball"])
@@ -349,7 +354,8 @@ def process_video_task(job_id: str, video_path: str, max_frames: int, conf_thres
             "top_speeds": top_speeds,
             "distances": distances,
             "events": event_report["events"],
-            "event_summary": event_report["summary"]
+            "event_summary": event_report["summary"],
+            "reid_stats": reid_stats
         }
         job["telemetry"] = telemetry_frames
 

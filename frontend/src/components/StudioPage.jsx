@@ -2036,6 +2036,14 @@ export default function StudioPage({ onBackToHome }) {
                           {currentFrameData?.homography ? `${currentFrameData.homography.lines_detected} lines (${currentFrameData.homography.zoom_factor}x)` : 'Active'}
                         </strong>
                       </div>
+                      {jobResult?.reid_stats && (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
+                          <span style={{ color: 'var(--cream-beige)' }}>Player Re-ID Track Merges:</span>
+                          <strong style={{ fontFamily: 'monospace', color: '#8ECAE6' }}>
+                            {jobResult.reid_stats.merges} merged ({jobResult.reid_stats.unique_before} &rarr; {jobResult.reid_stats.unique_after} IDs)
+                          </strong>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

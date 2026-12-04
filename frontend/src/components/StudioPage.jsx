@@ -15,6 +15,7 @@ export default function StudioPage({ onBackToHome }) {
   // Upload & Configuration State
   const [selectedFile, setSelectedFile] = useState(null);
   const [maxFrames, setMaxFrames] = useState(45);
+  const [modelMode, setModelMode] = useState('models/best.pt');
   const [isDragOver, setIsDragOver] = useState(false);
   const [backendOnline, setBackendOnline] = useState(false);
 
@@ -119,6 +120,7 @@ export default function StudioPage({ onBackToHome }) {
         const formData = new FormData();
         formData.append('clip_name', demoClip);
         formData.append('max_frames', maxFrames.toString());
+        formData.append('model_name', modelMode);
         bodyData = formData;
         setVideoFileName(demoClip);
         setVideoUrl(`/${demoClip}`);
@@ -126,6 +128,7 @@ export default function StudioPage({ onBackToHome }) {
         const formData = new FormData();
         formData.append('file', selectedFile);
         formData.append('max_frames', maxFrames.toString());
+        formData.append('model_name', modelMode);
         bodyData = formData;
         setVideoFileName(selectedFile.name);
         setVideoUrl(URL.createObjectURL(selectedFile));
@@ -859,7 +862,7 @@ export default function StudioPage({ onBackToHome }) {
                   border: '1px solid rgba(232, 210, 181, 0.15)'
                 }}>
                   <label style={{ fontSize: '0.76rem', color: 'var(--cream-beige)' }}>
-                    Frames to process:
+                    Frames:
                     <select
                       value={maxFrames}
                       onChange={(e) => setMaxFrames(Number(e.target.value))}
@@ -873,9 +876,29 @@ export default function StudioPage({ onBackToHome }) {
                         fontSize: '0.74rem'
                       }}
                     >
-                      <option value={45}>45 Frames (~3 sec / Fast CPU ~15s)</option>
-                      <option value={90}>90 Frames (~6 sec / Standard)</option>
-                      <option value={150}>150 Frames (~10 sec / Extended)</option>
+                      <option value={45}>45 Frames (~2-3s)</option>
+                      <option value={90}>90 Frames (~4-6s)</option>
+                      <option value={150}>150 Frames (~6-10s)</option>
+                    </select>
+                  </label>
+
+                  <label style={{ fontSize: '0.76rem', color: 'var(--cream-beige)' }}>
+                    Model:
+                    <select
+                      value={modelMode}
+                      onChange={(e) => setModelMode(e.target.value)}
+                      style={{
+                        marginLeft: '8px',
+                        background: '#2A0302',
+                        border: '1px solid rgba(232, 210, 181, 0.3)',
+                        color: '#FFF6EB',
+                        padding: '4px 8px',
+                        borderRadius: '4px',
+                        fontSize: '0.74rem'
+                      }}
+                    >
+                      <option value="models/best.pt">Pro Football (YOLOv8x · 4-Class)</option>
+                      <option value="yolov8n.pt">Fast CPU (YOLOv8n · ~15s)</option>
                     </select>
                   </label>
                 </div>
@@ -985,9 +1008,34 @@ export default function StudioPage({ onBackToHome }) {
               alignItems: 'center',
               gap: '10px'
             }}>
-              <span style={{ fontSize: '0.74rem', color: 'rgba(232, 210, 181, 0.7)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
-                Or test instantly with pre-downloaded broadcast clips:
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                <span style={{ fontSize: '0.74rem', color: 'rgba(232, 210, 181, 0.7)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
+                  Or test instantly with pre-downloaded clips:
+                </span>
+                <div style={{ display: 'inline-flex', backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: '4px', padding: '2px', border: '1px solid rgba(232, 210, 181, 0.25)' }}>
+                  {[
+                    { id: 'models/best.pt', label: 'Pro (YOLOv8x)' },
+                    { id: 'yolov8n.pt', label: 'Fast (YOLOv8n)' }
+                  ].map(m => (
+                    <button
+                      key={m.id}
+                      onClick={() => setModelMode(m.id)}
+                      style={{
+                        backgroundColor: modelMode === m.id ? 'var(--cream-beige)' : 'transparent',
+                        color: modelMode === m.id ? 'var(--burgundy-deep)' : 'rgba(232, 210, 181, 0.8)',
+                        border: 'none',
+                        borderRadius: '3px',
+                        padding: '3px 9px',
+                        fontSize: '0.68rem',
+                        fontWeight: 800,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
                 <button
                   onClick={() => handleStartAnalysis(true, 'bundesliga_demo.mp4')}
@@ -1544,7 +1592,7 @@ export default function StudioPage({ onBackToHome }) {
 
                     {/* Speed options */}
                     <div style={{ display: 'flex', backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: '2px', padding: '1px', border: '1px solid rgba(232, 210, 181, 0.2)' }}>
-                      {[0.5, 1.0, 2.0].map((rate) => (
+                      {[0.1, 0.25, 0.5, 1.0, 2.0].map((rate) => (
                         <button
                           key={rate}
                           onClick={() => changeSpeed(rate)}
